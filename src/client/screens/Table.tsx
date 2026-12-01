@@ -484,7 +484,10 @@ export function Table({
             picked={picked}
             onTap={onTap}
           />
-          <div className="px-4 pt-2 pb-[18px] text-center text-[12px] font-bold text-muted">
+          <div className="pt-3 text-center text-[12px] font-bold text-muted">
+            {t('table.tricksWon', { count: tricksWonBy(view, PLAYER_ID) })}
+          </div>
+          <div className="px-4 pt-1 pb-[18px] text-center text-[12px] font-bold text-muted">
             {picked === null ? t('table.tapHint') : t('table.tapAgain')}
           </div>
         </>

@@ -58,7 +58,7 @@ describe("départage entre joueurs (A.2.3, A.2.5, A.2.7)", () => {
 });
 
 describe("revendication à la distribution", () => {
-  it("termine la manche avant le premier pli, à la mise simple même pour trois 7 (A.4.6)", () => {
+  it("termine la manche avant le premier pli, et compte simple même pour trois 7 (A.4.6)", () => {
     const state = rigged([hand("7h 7d 7c 10h 9s"), hand("10d 9d 8c 6s 5h")]);
     expect(state.phase).toBe("finished");
     expect(state.result).toMatchObject({

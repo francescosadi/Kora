@@ -88,7 +88,7 @@ describe("Kora (section 9)", () => {
   // j1 détient le seul carreau, le 3.
   const koraStart = [hand("3d 9c 8s 10h 9h"), hand("10c 7s 9s 8h 6c")];
 
-  it("Kora de départ : la manche s'arrête, chaque perdant paie le double", () => {
+  it("Kora de départ : la manche s'arrête, et un Kora compte double", () => {
     const state = play(rigged(koraStart, { koraEnabled: true }), [["j1", playCard("3d")]]);
     expect(state.phase).toBe("finished");
     expect(state.result).toMatchObject({
@@ -152,7 +152,7 @@ describe("Kora (section 9)", () => {
     });
   });
 
-  it("un joueur écarté qui a le motif annule le Kora de fin ; le 3 gagne à la mise simple (A.4.7)", () => {
+  it("un joueur écarté qui a le motif annule le Kora de fin ; le 3 gagne et compte simple (A.4.7)", () => {
     const hands = [hand("10h 9c 8s 7h 3d"), hand("9h 8c 7s 6h 5c"), hand("10d 6s 4h 5s 9s")];
     const state = play(rigged(hands, { koraEnabled: true }), [
       ["j1", playCard("10h")],
@@ -250,7 +250,7 @@ describe("tour passé et départ (section 10)", () => {
     });
   });
 
-  it("tous les joueurs écartés : manche annulée, mises rendues (A.4.9)", () => {
+  it("tous les joueurs écartés : manche annulée, sans gagnant (A.4.9)", () => {
     const state = play(rigged([J1, J2]), [
       ["j1", TIMEOUT],
       ["j2", LEAVE],

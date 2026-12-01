@@ -12,8 +12,8 @@
     "nana": "Nana"
   },
   "difficulty": {
-    "1": "facile",
-    "2": "tranquille",
+    "1": "tranquille",
+    "2": "facile",
     "3": "moyen",
     "4": "corsé",
     "5": "coriace",
