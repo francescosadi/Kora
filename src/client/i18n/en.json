@@ -1,0 +1,85 @@
+{
+  "app": {
+    "name": "Kora"
+  },
+  "lang": {
+    "label": "Language",
+    "switchTo": "Passer en français"
+  },
+  "players": {
+    "you": "You",
+    "ebo": "Ebo",
+    "nana": "Nana"
+  },
+  "difficulty": {
+    "1": "easy",
+    "2": "gentle",
+    "3": "medium",
+    "4": "tricky",
+    "5": "tough",
+    "6": "hard",
+    "7": "fearsome"
+  },
+  "splash": {
+    "rule": "Win the last trick against Ebo and Nana.",
+    "daily": "One deal a day. Same deal for everyone.",
+    "today": "{{day}}: {{level}}",
+    "play": "Play today's deal"
+  },
+  "table": {
+    "back": "Back to the post",
+    "subtitle": "{{date}} · {{level}}",
+    "trick": "Trick {{number}} / 5",
+    "tricksPlayed": "Tricks played: {{count}}",
+    "tricksWon": "Tricks won: {{count}}",
+    "cardsLeft": "{{name}}, {{count}} cards left",
+    "suitLed": "Suit led",
+    "noSuitLed": "No suit led yet",
+    "control": "{{name}} has control with the {{rank}}",
+    "controlYou": "You have control with the {{rank}}",
+    "opens": "{{name}} opens the trick",
+    "opensYou": "You open the trick",
+    "takesTrick": "{{name}} takes the trick",
+    "youTakeTrick": "You take the trick",
+    "yourTurn": "Your turn",
+    "leadHint": "Lead with any card you like.",
+    "followHint": "You have {{suit}}, so you must play it.",
+    "freeHint": "No {{suit}} in your hand: play any card.",
+    "thinking": "{{name}} is thinking",
+    "waiting": "Watch the trick",
+    "tapHint": "Tap a card to pick it, tap again to play",
+    "tapAgain": "Tap again to play",
+    "mustFollow": "You must play {{suit}}",
+    "slot": "Waiting for {{name}}"
+  },
+  "end": {
+    "youWin": "You win today's deal",
+    "theyWin": "{{name}} wins today's deal",
+    "koraDouble": "A Kora counts double.",
+    "reasons": {
+      "last_trick": "Last trick",
+      "kora_start": "Opening Kora",
+      "kora_end": "Closing Kora",
+      "claim": "Claim on the deal",
+      "reboxe": "Tied claims on the deal",
+      "cancelled": "Deal cancelled"
+    },
+    "claims": {
+      "three_sevens": "Three 7s on the deal",
+      "three_threes": "Three 3s on the deal",
+      "four_of_a_kind": "Four of a kind on the deal",
+      "flush": "Flush on the deal",
+      "low_sum": "21 or less on the deal"
+    }
+  },
+  "cards": {
+    "label": "{{rank}} of {{suit}}",
+    "back": "Card back",
+    "suits": {
+      "spades": "spades",
+      "hearts": "Koubi",
+      "diamonds": "Zing",
+      "clubs": "clubs"
+    }
+  }
+}

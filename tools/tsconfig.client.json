@@ -7,7 +7,7 @@
     "types": ["vite/client"],
     "rootDir": "../src/client"
   },
-  "include": ["../src/client/**/*"],
+  "include": ["../src/client/**/*", "../src/client/**/*.json"],
   "exclude": [],
   "references": [
     {

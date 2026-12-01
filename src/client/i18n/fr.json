@@ -1,0 +1,85 @@
+{
+  "app": {
+    "name": "Kora"
+  },
+  "lang": {
+    "label": "Langue",
+    "switchTo": "Switch to English"
+  },
+  "players": {
+    "you": "Toi",
+    "ebo": "Ebo",
+    "nana": "Nana"
+  },
+  "difficulty": {
+    "1": "facile",
+    "2": "tranquille",
+    "3": "moyen",
+    "4": "corsé",
+    "5": "coriace",
+    "6": "difficile",
+    "7": "redoutable"
+  },
+  "splash": {
+    "rule": "Remporte le dernier pli contre Ebo et Nana.",
+    "daily": "Une donne par jour. La même pour tout le monde.",
+    "today": "{{day}} : {{level}}",
+    "play": "Jouer la donne du jour"
+  },
+  "table": {
+    "back": "Retour au post",
+    "subtitle": "{{date}} · {{level}}",
+    "trick": "Pli {{number}} / 5",
+    "tricksPlayed": "Plis joués : {{count}}",
+    "tricksWon": "Plis gagnés : {{count}}",
+    "cardsLeft": "{{name}}, {{count}} cartes en main",
+    "suitLed": "Motif demandé",
+    "noSuitLed": "Aucun motif demandé",
+    "control": "{{name}} a le contrôle avec le {{rank}}",
+    "controlYou": "Tu as le contrôle avec le {{rank}}",
+    "opens": "{{name}} ouvre le pli",
+    "opensYou": "Tu ouvres le pli",
+    "takesTrick": "{{name}} prend le pli",
+    "youTakeTrick": "Tu prends le pli",
+    "yourTurn": "À toi",
+    "leadHint": "Ouvre avec la carte de ton choix.",
+    "followHint": "Tu as du {{suit}} : tu dois en jouer.",
+    "freeHint": "Pas de {{suit}} dans ta main : joue la carte de ton choix.",
+    "thinking": "{{name}} réfléchit",
+    "waiting": "Regarde le pli",
+    "tapHint": "Touche une carte pour la choisir, encore une fois pour la jouer",
+    "tapAgain": "Touche encore pour jouer",
+    "mustFollow": "Tu dois jouer du {{suit}}",
+    "slot": "{{name}} n'a pas encore joué"
+  },
+  "end": {
+    "youWin": "Tu remportes la donne du jour",
+    "theyWin": "{{name}} remporte la donne du jour",
+    "koraDouble": "Un Kora compte double.",
+    "reasons": {
+      "last_trick": "Dernier pli",
+      "kora_start": "Kora de départ",
+      "kora_end": "Kora de fin",
+      "claim": "Revendication à la distribution",
+      "reboxe": "Revendications à égalité",
+      "cancelled": "Donne annulée"
+    },
+    "claims": {
+      "three_sevens": "Trois 7 à la distribution",
+      "three_threes": "Trois 3 à la distribution",
+      "four_of_a_kind": "Carré à la distribution",
+      "flush": "Couleur à la distribution",
+      "low_sum": "21 ou moins à la distribution"
+    }
+  },
+  "cards": {
+    "label": "{{rank}} de {{suit}}",
+    "back": "Dos de carte",
+    "suits": {
+      "spades": "pique",
+      "hearts": "Koubi",
+      "diamonds": "Zing",
+      "clubs": "trèfle"
+    }
+  }
+}
