@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { createFapFapDeck } from '../../shared/engine/fapfap/src/deck';
-import { BACK_FILE, cardBackSvg, cardFaceSvg, FAPFAP_FACES, faceFile } from './cardSvg';
+import {
+  BACK_FILE,
+  cardBackSvg,
+  cardFaceSvg,
+  FAPFAP_FACES,
+  faceFile,
+} from './cardSvg';
 
 // Le contenu de chaque fichier .svg du dossier, indexé par son nom.
 const files = Object.fromEntries(
   Object.entries(
-    import.meta.glob<string>('./*.svg', { query: '?raw', import: 'default', eager: true }),
-  ).map(([path, content]) => [path.replace('./', ''), content]),
+    import.meta.glob<string>('./*.svg', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    })
+  ).map(([path, content]) => [path.replace('./', ''), content])
 );
 
 describe('les cartes en SVG', () => {

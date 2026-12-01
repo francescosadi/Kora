@@ -3,8 +3,8 @@
 // suitPaths.ts) avec les mêmes proportions et les mêmes couleurs.
 //
 // Ce fichier ne dépend de rien : tools/generate-cards.ts le charge tel quel
-// avec Node pour écrire les fichiers .svg de ce dossier, et l'interface pourra
-// s'en servir pour dessiner une carte directement dans la page.
+// avec Node pour écrire les fichiers .svg de ce dossier, et Card.tsx s'en
+// sert pour dessiner les cartes directement dans la page.
 
 export type CardSuit = 'spades' | 'hearts' | 'diamonds' | 'clubs';
 export type CardRank = '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10';
@@ -46,7 +46,7 @@ const NUNITO_CAP_HEIGHT = 0.775;
 
 // ---------- Couleurs (style.md, palette Wax) ----------
 
-const COLORS = {
+export const COLORS = {
   cardTop: '#FFFDF7',
   cardBottom: '#EFE5D0',
   cardEdge: '#CDBF9F',
@@ -100,79 +100,106 @@ export const FAPFAP_FACES: readonly CardFaceSpec[] = SUITS.flatMap((suit) =>
     id: `${rank}-${suit}`,
     rank,
     suit,
-  })),
+  }))
 );
 
-// ---------- Dessin ----------
+// ---------- Formes ----------
+//
+// Les formes sont calculées une seule fois ici. Les fichiers .svg et les
+// composants React (Card.tsx) les dessinent à l'identique.
 
 // Deux décimales suffisent largement et gardent les fichiers lisibles.
 function n(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
-function svgOpen(): string {
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${n(CARD_HEIGHT)}" ` +
-    `viewBox="0 0 ${CARD_WIDTH} ${n(CARD_HEIGHT)}">`
-  );
+// L'échelle d'une enseigne garde quatre décimales : arrondie à deux, une
+// grande enseigne perdrait jusqu'à un demi-point.
+function scale4(value: number): number {
+  return Math.round(value * 10000) / 10000;
 }
 
-function suitShape(suit: CardSuit, centerX: number, centerY: number, size: number): string {
-  const x = centerX - size / 2;
-  const y = centerY - size / 2;
-  return (
-    // L'échelle garde quatre décimales : arrondie à deux, une grande enseigne
-    // perdrait jusqu'à un demi-point.
-    `<path transform="translate(${n(x)} ${n(y)}) scale(${Math.round((size / SUIT_BOX) * 10000) / 10000})" ` +
-    `d="${SUIT_PATHS[suit]}" fill="${COLORS.suits[suit]}"/>`
-  );
+// Nunito Black dans l'appli ; les polices de repli servent quand un fichier
+// .svg est affiché seul, sans la feuille de style de la page.
+export const CARD_FONT = "Nunito, 'Arial Rounded MT Bold', Arial, sans-serif";
+
+export type SuitPlacement = {
+  readonly x: number;
+  readonly y: number;
+  readonly scale: number;
+};
+
+export type FaceShapes = {
+  readonly radius: number;
+  readonly border: number;
+  readonly ink: string;
+  readonly rank: {
+    readonly x: number;
+    readonly y: number;
+    readonly fontSize: number;
+  };
+  readonly smallSuit: SuitPlacement;
+  readonly bigSuit: SuitPlacement;
+};
+
+function placeSuit(
+  centerX: number,
+  centerY: number,
+  size: number
+): SuitPlacement {
+  return {
+    x: centerX - size / 2,
+    y: centerY - size / 2,
+    scale: scale4(size / SUIT_BOX),
+  };
 }
 
 // Une face de 3 à 10 : le chiffre en haut à gauche, une petite enseigne
-// dessous, une grande enseigne en bas à droite. Sans ombre ni cadre doré :
-// l'interface les ajoute selon la place de la carte sur la table.
-export function cardFaceSvg(card: CardFaceSpec): string {
+// dessous, une grande enseigne en bas à droite.
+export function faceShapes(card: CardFaceSpec): FaceShapes {
   const w = CARD_WIDTH;
   const h = CARD_HEIGHT;
-  const radius = w * CARD.radius;
-  const border = Math.max(1, w * CARD.border);
   const rankHeight = w * CARD.rankCapHeight;
-  const fontSize = rankHeight / NUNITO_CAP_HEIGHT;
-  const ink = COLORS.suits[card.suit];
-  const gradient = `face-${card.id}`;
-
-  return [
-    svgOpen(),
-    '<defs>',
-    `<linearGradient id="${gradient}" x1="0" y1="0" x2="0" y2="1">`,
-    `<stop offset="0" stop-color="${COLORS.cardTop}"/>`,
-    `<stop offset="1" stop-color="${COLORS.cardBottom}"/>`,
-    '</linearGradient>',
-    '</defs>',
-    `<rect width="${w}" height="${n(h)}" rx="${n(radius)}" fill="url(#${gradient})"/>`,
-    `<rect x="${n(border / 2)}" y="${n(border / 2)}" width="${n(w - border)}" ` +
-      `height="${n(h - border)}" rx="${n(radius - border / 2)}" fill="none" ` +
-      `stroke="${COLORS.cardEdge}" stroke-width="${n(border)}"/>`,
-    // Nunito Black dans l'appli ; les polices de repli servent quand le
-    // fichier est affiché seul, sans la feuille de style de la page.
-    `<text x="${n(w * CARD.indexLeft)}" y="${n(w * CARD.indexTop + rankHeight)}" ` +
-      `font-family="Nunito, 'Arial Rounded MT Bold', Arial, sans-serif" font-weight="900" ` +
-      `font-size="${n(fontSize)}" fill="${ink}">${card.rank}</text>`,
-    suitShape(card.suit, w * CARD.smallSuitCenterX, w * CARD.smallSuitCenterY, w * CARD.smallSuit),
-    suitShape(
-      card.suit,
+  return {
+    radius: w * CARD.radius,
+    border: Math.max(1, w * CARD.border),
+    ink: COLORS.suits[card.suit],
+    rank: {
+      x: w * CARD.indexLeft,
+      y: w * CARD.indexTop + rankHeight,
+      fontSize: rankHeight / NUNITO_CAP_HEIGHT,
+    },
+    smallSuit: placeSuit(
+      w * CARD.smallSuitCenterX,
+      w * CARD.smallSuitCenterY,
+      w * CARD.smallSuit
+    ),
+    bigSuit: placeSuit(
       w * CARD.bigSuitCenterX,
       h * CARD.bigSuitCenterYOfHeight,
-      w * CARD.bigSuit,
+      w * CARD.bigSuit
     ),
-    '</svg>',
-    '',
-  ].join('\n');
+  };
 }
+
+export type BackShapes = {
+  readonly radius: number;
+  readonly field: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly radius: number;
+  };
+  readonly latticeWidth: number;
+  // Tracés SVG du treillis et des losanges.
+  readonly lines: string;
+  readonly diamonds: string;
+};
 
 // Le dos provisoire inspiré du ndop : cadre doré, champ indigo, treillis clair
 // en diagonale et petits losanges ivoire à chaque croisement.
-export function cardBackSvg(): string {
+function computeBackShapes(): BackShapes {
   const w = CARD_WIDTH;
   const h = CARD_HEIGHT;
   const radius = w * CARD.radius;
@@ -181,7 +208,6 @@ export function cardBackSvg(): string {
   const top = frame;
   const innerW = w - 2 * frame;
   const innerH = h - 2 * frame;
-  const innerRadius = radius * 0.6;
   const step = w * CARD.backLatticeStep;
 
   // Les diagonales partent d'avant le champ pour le couvrir une fois découpées.
@@ -203,24 +229,94 @@ export function cardBackSvg(): string {
       const cx = left + col * step + (row % 2 === 0 ? 0 : step / 2);
       const cy = top + (row * step) / 2;
       diamonds.push(
-        `M ${n(cx)} ${n(cy - d)} L ${n(cx + d)} ${n(cy)} L ${n(cx)} ${n(cy + d)} L ${n(cx - d)} ${n(cy)} Z`,
+        `M ${n(cx)} ${n(cy - d)} L ${n(cx + d)} ${n(cy)} L ${n(cx)} ${n(cy + d)} L ${n(cx - d)} ${n(cy)} Z`
       );
     }
   }
+
+  return {
+    radius,
+    field: {
+      x: left,
+      y: top,
+      width: innerW,
+      height: innerH,
+      radius: radius * 0.6,
+    },
+    latticeWidth: Math.max(1, w * CARD.backLatticeWidth),
+    lines: lines.join(' '),
+    diamonds: diamonds.join(' '),
+  };
+}
+
+// Le dos ne change jamais : calculé une fois pour toutes.
+export const BACK_SHAPES: BackShapes = computeBackShapes();
+
+// ---------- Fichiers SVG ----------
+
+function svgOpen(): string {
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${n(CARD_HEIGHT)}" ` +
+    `viewBox="0 0 ${CARD_WIDTH} ${n(CARD_HEIGHT)}">`
+  );
+}
+
+function suitPath(suit: CardSuit, place: SuitPlacement): string {
+  return (
+    `<path transform="translate(${n(place.x)} ${n(place.y)}) scale(${place.scale})" ` +
+    `d="${SUIT_PATHS[suit]}" fill="${COLORS.suits[suit]}"/>`
+  );
+}
+
+// Sans ombre ni cadre doré : l'interface les ajoute selon la place de la
+// carte sur la table.
+export function cardFaceSvg(card: CardFaceSpec): string {
+  const w = CARD_WIDTH;
+  const h = CARD_HEIGHT;
+  const s = faceShapes(card);
+  const gradient = `face-${card.id}`;
+
+  return [
+    svgOpen(),
+    '<defs>',
+    `<linearGradient id="${gradient}" x1="0" y1="0" x2="0" y2="1">`,
+    `<stop offset="0" stop-color="${COLORS.cardTop}"/>`,
+    `<stop offset="1" stop-color="${COLORS.cardBottom}"/>`,
+    '</linearGradient>',
+    '</defs>',
+    `<rect width="${w}" height="${n(h)}" rx="${n(s.radius)}" fill="url(#${gradient})"/>`,
+    `<rect x="${n(s.border / 2)}" y="${n(s.border / 2)}" width="${n(w - s.border)}" ` +
+      `height="${n(h - s.border)}" rx="${n(s.radius - s.border / 2)}" fill="none" ` +
+      `stroke="${COLORS.cardEdge}" stroke-width="${n(s.border)}"/>`,
+    `<text x="${n(s.rank.x)}" y="${n(s.rank.y)}" ` +
+      `font-family="${CARD_FONT}" font-weight="900" ` +
+      `font-size="${n(s.rank.fontSize)}" fill="${s.ink}">${card.rank}</text>`,
+    suitPath(card.suit, s.smallSuit),
+    suitPath(card.suit, s.bigSuit),
+    '</svg>',
+    '',
+  ].join('\n');
+}
+
+export function cardBackSvg(): string {
+  const w = CARD_WIDTH;
+  const h = CARD_HEIGHT;
+  const b = BACK_SHAPES;
+  const f = b.field;
 
   return [
     svgOpen(),
     '<defs>',
     '<clipPath id="ndop-field">',
-    `<rect x="${n(left)}" y="${n(top)}" width="${n(innerW)}" height="${n(innerH)}" rx="${n(innerRadius)}"/>`,
+    `<rect x="${n(f.x)}" y="${n(f.y)}" width="${n(f.width)}" height="${n(f.height)}" rx="${n(f.radius)}"/>`,
     '</clipPath>',
     '</defs>',
-    `<rect width="${w}" height="${n(h)}" rx="${n(radius)}" fill="${COLORS.gold}"/>`,
+    `<rect width="${w}" height="${n(h)}" rx="${n(b.radius)}" fill="${COLORS.gold}"/>`,
     '<g clip-path="url(#ndop-field)">',
-    `<rect x="${n(left)}" y="${n(top)}" width="${n(innerW)}" height="${n(innerH)}" fill="${COLORS.backField}"/>`,
-    `<path d="${lines.join(' ')}" fill="none" stroke="${COLORS.backLattice}" ` +
-      `stroke-width="${n(Math.max(1, w * CARD.backLatticeWidth))}" stroke-opacity="0.75"/>`,
-    `<path d="${diamonds.join(' ')}" fill="${COLORS.ivory}" fill-opacity="0.9"/>`,
+    `<rect x="${n(f.x)}" y="${n(f.y)}" width="${n(f.width)}" height="${n(f.height)}" fill="${COLORS.backField}"/>`,
+    `<path d="${b.lines}" fill="none" stroke="${COLORS.backLattice}" ` +
+      `stroke-width="${n(b.latticeWidth)}" stroke-opacity="0.75"/>`,
+    `<path d="${b.diamonds}" fill="${COLORS.ivory}" fill-opacity="0.9"/>`,
     '</g>',
     '</svg>',
     '',
