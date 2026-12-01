@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+<defs>
+<linearGradient id="face-6-clubs" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FFFDF7"/>
+<stop offset="1" stop-color="#EFE5D0"/>
+</linearGradient>
+</defs>
+<rect width="250" height="350" rx="23.25" fill="url(#face-6-clubs)"/>
+<rect x="2.5" y="2.5" width="245" height="345" rx="20.75" fill="none" stroke="#CDBF9F" stroke-width="5"/>
+<text x="28" y="84.25" font-family="Nunito, 'Arial Rounded MT Bold', Arial, sans-serif" font-weight="900" font-size="75.48" fill="#1A1A1A">6</text>
+<path transform="translate(23.75 115) scale(0.475)" d="M 28 30 a 22 22 0 1 0 44 0 a 22 22 0 1 0 -44 0 Z M 4 60 a 22 22 0 1 0 44 0 a 22 22 0 1 0 -44 0 Z M 52 60 a 22 22 0 1 0 44 0 a 22 22 0 1 0 -44 0 Z M 37 54 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0 Z M 46 62 C 46 76 42 84 34 91 L 66 91 C 58 84 54 76 54 62 Z" fill="#1A1A1A"/>
+<path transform="translate(150 234.25) scale(0.775)" d="M 28 30 a 22 22 0 1 0 44 0 a 22 22 0 1 0 -44 0 Z M 4 60 a 22 22 0 1 0 44 0 a 22 22 0 1 0 -44 0 Z M 52 60 a 22 22 0 1 0 44 0 a 22 22 0 1 0 -44 0 Z M 37 54 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0 Z M 46 62 C 46 76 42 84 34 91 L 66 91 C 58 84 54 76 54 62 Z" fill="#1A1A1A"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+<defs>
+<linearGradient id="face-6-spades" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FFFDF7"/>
+<stop offset="1" stop-color="#EFE5D0"/>
+</linearGradient>
+</defs>
+<rect width="250" height="350" rx="23.25" fill="url(#face-6-spades)"/>
+<rect x="2.5" y="2.5" width="245" height="345" rx="20.75" fill="none" stroke="#CDBF9F" stroke-width="5"/>
+<text x="28" y="84.25" font-family="Nunito, 'Arial Rounded MT Bold', Arial, sans-serif" font-weight="900" font-size="75.48" fill="#1A1A1A">6</text>
+<path transform="translate(23.75 115) scale(0.475)" d="M 50 2 C 44 14 6 38 6 62 C 6 76 16 84 28 84 C 37 84 44 80 48 74 C 47 84 43 92 34 98 L 66 98 C 57 92 53 84 52 74 C 56 80 63 84 72 84 C 84 84 94 76 94 62 C 94 38 56 14 50 2 Z" fill="#1A1A1A"/>
+<path transform="translate(150 234.25) scale(0.775)" d="M 50 2 C 44 14 6 38 6 62 C 6 76 16 84 28 84 C 37 84 44 80 48 74 C 47 84 43 92 34 98 L 66 98 C 57 92 53 84 52 74 C 56 80 63 84 72 84 C 84 84 94 76 94 62 C 94 38 56 14 50 2 Z" fill="#1A1A1A"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="350" viewBox="0 0 250 350">
+<defs>
+<linearGradient id="face-7-diamonds" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FFFDF7"/>
+<stop offset="1" stop-color="#EFE5D0"/>
+</linearGradient>
+</defs>
+<rect width="250" height="350" rx="23.25" fill="url(#face-7-diamonds)"/>
+<rect x="2.5" y="2.5" width="245" height="345" rx="20.75" fill="none" stroke="#CDBF9F" stroke-width="5"/>
+<text x="28" y="84.25" font-family="Nunito, 'Arial Rounded MT Bold', Arial, sans-serif" font-weight="900" font-size="75.48" fill="#C62828">7</text>
+<path transform="translate(23.75 115) scale(0.475)" d="M 50 2 L 84 50 L 50 98 L 16 50 Z" fill="#C62828"/>
+<path transform="translate(150 234.25) scale(0.775)" d="M 50 2 L 84 50 L 50 98 L 16 50 Z" fill="#C62828"/>
+</svg>

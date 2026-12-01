@@ -1,0 +1,3 @@
+# Les cartes sont générées avec des fins de ligne LF, et un test compare les
+# fichiers au générateur octet par octet : git ne doit pas les convertir.
+src/client/cards/*.svg text eol=lf
