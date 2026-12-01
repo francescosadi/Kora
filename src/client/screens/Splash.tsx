@@ -4,8 +4,9 @@
 
 import { requestExpandedMode } from '@devvit/web/client';
 import { Play } from 'lucide-react';
-import type { MouseEvent } from 'react';
+import { useEffect, type MouseEvent } from 'react';
 import { difficultyFor, parseDayKey, type DayKey } from '../../shared/week';
+import { fetchToday } from '../api';
 import { CardBack, CardFace } from '../cards/Card';
 import { LangToggle } from '../components/LangToggle';
 import { useI18n } from '../i18n/context';
@@ -18,8 +19,22 @@ function openTable(event: MouseEvent) {
 }
 
 export function Splash({ dayKey }: { readonly dayKey: DayKey }) {
-  const { t, lang } = useI18n();
+  const { t, lang, setLang } = useI18n();
   const day = formatDay(lang, parseDayKey(dayKey), { weekday: 'long' });
+
+  // La langue enregistrée par le joueur, si le serveur en connaît une. Le
+  // post s'affiche tout de suite, sans attendre la réponse.
+  useEffect(() => {
+    let active = true;
+    void fetchToday().then((response) => {
+      if (active && response.ok && response.data.lang !== null) {
+        setLang(response.data.lang);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [setLang]);
   const level = t(`difficulty.${difficultyFor(dayKey).tier}`);
 
   return (

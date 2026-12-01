@@ -1,32 +1,22 @@
 // L'écran Table, d'après docs/maquettes/2-donne-du-jour.html : Ebo et Nana
-// en haut, le pli sur le tapis, la main du joueur en bas.
+// en haut, le pli sur le tapis, la main du joueur en bas. À la fin de la
+// manche, la partie part au serveur, qui valide le résultat.
 
-import { exitExpandedMode } from '@devvit/web/client';
-import { ChevronLeft, Flag, LoaderCircle, Trophy } from 'lucide-react';
-import {
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type MouseEvent,
-} from 'react';
-import {
-  EBO_ID,
-  NANA_ID,
-  PLAYER_ID,
-  parseDayKey,
-  type DailyDeal,
-} from '../../shared/daily';
+import { LoaderCircle } from 'lucide-react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { EBO_ID, NANA_ID, PLAYER_ID, type DailyDeal } from '../../shared/daily';
 import type {
   FapFapCard,
   FapFapView,
-  Suit,
   Trick,
 } from '../../shared/engine/fapfap/src/index';
 import { CardBack, CardFace, SuitGlyph } from '../cards/Card';
-import { LangToggle } from '../components/LangToggle';
+import { Header } from '../components/Header';
+import { useNames } from '../components/names';
+import { ResultPanel } from '../components/ResultPanel';
 import type { DailyGame } from '../game/dailyGame';
+import type { Submitter } from '../game/submission';
 import { useI18n } from '../i18n/context';
-import { formatDay } from '../i18n/core';
 import {
   controllingPlay,
   displayedTrick,
@@ -39,75 +29,6 @@ import {
 const HAND_CARD = 66;
 const TRICK_CARD = 64;
 const BACK_CARD = 26;
-
-function useNames() {
-  const { t } = useI18n();
-  return {
-    player: (id: string) =>
-      id === PLAYER_ID
-        ? t('players.you')
-        : id === EBO_ID
-          ? t('players.ebo')
-          : t('players.nana'),
-    suit: (suit: Suit) => t(`cards.suits.${suit}`),
-    card: (card: FapFapCard) =>
-      t('cards.label', {
-        rank: card.rank,
-        suit: t(`cards.suits.${card.suit}`),
-      }),
-  };
-}
-
-function leaveExpandedMode(event: MouseEvent) {
-  try {
-    exitExpandedMode(event.nativeEvent);
-  } catch {
-    // Déjà dans le fil : rien à fermer.
-  }
-}
-
-function Header({
-  deal,
-  trickNumber,
-}: {
-  readonly deal: DailyDeal;
-  readonly trickNumber: number;
-}) {
-  const { t, lang } = useI18n();
-  const date = formatDay(lang, parseDayKey(deal.dayKey), {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-  });
-  return (
-    <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-bar-line bg-bar px-3">
-      <button
-        type="button"
-        onClick={leaveExpandedMode}
-        aria-label={t('table.back')}
-        title={t('table.back')}
-        className="flex size-10 items-center justify-center rounded-xl bg-coral shadow-[0_4px_0_var(--color-coral-lip)] active:translate-y-0.5 active:shadow-[0_2px_0_var(--color-coral-lip)]"
-      >
-        <ChevronLeft size={20} strokeWidth={3} aria-hidden="true" />
-      </button>
-      <div className="min-w-0 grow">
-        <div className="font-title text-[20px] leading-tight text-cream">
-          {t('app.name')}
-        </div>
-        <div className="truncate text-[12px] font-bold text-muted">
-          {t('table.subtitle', {
-            date,
-            level: t(`difficulty.${deal.difficulty.tier}`),
-          })}
-        </div>
-      </div>
-      <LangToggle />
-      <div className="rounded-xl bg-panel px-3 py-1.5 text-[13px] font-black whitespace-nowrap">
-        {t('table.trick', { number: trickNumber })}
-      </div>
-    </header>
-  );
-}
 
 function Opponent({
   view,
@@ -363,61 +284,22 @@ function Hand({
   );
 }
 
-function EndPanel({ view }: { readonly view: FapFapView }) {
-  const { t } = useI18n();
-  const names = useNames();
-  const result = view.result;
-  if (result === null) return null;
-  const won = result.players.includes(PLAYER_ID);
-  const winner = result.players[0];
-  const title = won
-    ? t('end.youWin')
-    : t('end.theyWin', {
-        name: winner === undefined ? '' : names.player(winner),
-      });
-  const reason =
-    result.reason === 'claim' && result.claim !== null
-      ? t(`end.claims.${result.claim}`)
-      : t(`end.reasons.${result.reason}`);
-  const Icon = won ? Trophy : Flag;
-  return (
-    <div className="flex grow items-center justify-center px-4 pt-4 pb-4">
-      <div
-        role="status"
-        className="flex w-full max-w-[358px] flex-col items-center gap-2 rounded-[22px] border border-bar-line bg-panel px-5 py-5 text-center"
-      >
-        <Icon
-          size={32}
-          strokeWidth={2.25}
-          className={won ? 'text-saffron' : 'text-coral'}
-          aria-hidden="true"
-        />
-        <div className="font-title text-[24px] leading-tight text-cream">
-          {title}
-        </div>
-        <div className="rounded-[10px] bg-panel-deep px-3 py-1 text-[13px] font-extrabold text-soft">
-          {reason}
-        </div>
-        {result.stakeMultiplier > 1 && (
-          <div className="text-[13px] font-extrabold text-gold-light">
-            {t('end.koraDouble')}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function Table({
   deal,
   game,
+  submitter,
 }: {
   readonly deal: DailyDeal;
   readonly game: DailyGame;
+  readonly submitter: Submitter;
 }) {
   const { t } = useI18n();
   const names = useNames();
   const snapshot = useSyncExternalStore(game.subscribe, game.getSnapshot);
+  const submit = useSyncExternalStore(
+    submitter.subscribe,
+    submitter.getSnapshot
+  );
   const { view, legalCardIds, shownTrick, thinking } = snapshot;
   const [selected, setSelected] = useState<string | null>(null);
   const [nudge, setNudge] = useState<string | null>(null);
@@ -430,6 +312,14 @@ export function Table({
     selected !== null && legalCardIds.includes(selected) ? selected : null;
   const trick = displayedTrick(view, shownTrick);
   const finished = view.phase === 'finished' && shownTrick === null;
+
+  // La manche finie, la partie part au serveur. submit() ne l'envoie qu'une
+  // fois, même si l'effet se relance.
+  useEffect(() => {
+    if (finished) submitter.submit();
+  }, [finished, submitter]);
+
+  const result = view.result;
 
   const onTap = (card: FapFapCard) => {
     if (legalCardIds.length === 0) return;
@@ -452,7 +342,11 @@ export function Table({
 
   return (
     <div className="mx-auto flex h-full max-w-[480px] flex-col bg-night">
-      <Header deal={deal} trickNumber={Math.min(trick?.number ?? 1, 5)} />
+      <Header
+        dayKey={deal.dayKey}
+        tier={deal.difficulty.tier}
+        trickNumber={Math.min(trick?.number ?? 1, 5)}
+      />
       <div className="flex justify-between px-4 pt-3.5">
         <Opponent
           view={view}
@@ -468,8 +362,18 @@ export function Table({
         />
       </div>
       <Felt view={view} trick={trick} />
-      {finished ? (
-        <EndPanel view={view} />
+      {finished && result !== null ? (
+        <ResultPanel
+          outcome={{
+            won: result.outcome === 'win' && result.players.includes(PLAYER_ID),
+            winnerId: result.players[0] ?? null,
+            reason: result.reason,
+            claim: result.claim,
+            double: result.stakeMultiplier > 1,
+          }}
+          submit={submit}
+          onRetry={submitter.submit}
+        />
       ) : (
         <>
           <Status

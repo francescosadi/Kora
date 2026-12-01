@@ -56,6 +56,11 @@
     "youWin": "You win today's deal",
     "theyWin": "{{name}} wins today's deal",
     "koraDouble": "A Kora counts double.",
+    "points": "Points: {{count}}",
+    "streak": "Days in a row: {{count}}",
+    "saving": "Saving your result",
+    "retry": "Try again",
+    "alreadyPlayed": "You already played today's deal. A new one comes tomorrow.",
     "reasons": {
       "last_trick": "Last trick",
       "kora_start": "Opening Kora",
@@ -71,6 +76,18 @@
       "flush": "Flush on the deal",
       "low_sum": "21 or less on the deal"
     }
+  },
+  "loading": {
+    "today": "Dealing today's cards",
+    "error": "Kora could not load today's deal. Check your connection.",
+    "retry": "Try again"
+  },
+  "errors": {
+    "network": "Connection lost. Your game is kept here: try again when you are back online.",
+    "not_logged_in": "Log in to Reddit to rank your game and keep your streak.",
+    "day_closed": "This deal is closed: the game can no longer be ranked.",
+    "rejected": "The server could not validate this game.",
+    "server": "The server ran into a problem."
   },
   "cards": {
     "label": "{{rank}} of {{suit}}",

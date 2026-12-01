@@ -4,12 +4,12 @@ import { LANG_CODES, LANGS } from '../i18n/core';
 
 // Le bouton FR / EN, discret : la langue choisie ressort, l'autre reste en retrait.
 export function LangToggle() {
-  const { lang, setLang, t } = useI18n();
+  const { lang, choose, t } = useI18n();
   const other = lang === 'fr' ? 'en' : 'fr';
   return (
     <button
       type="button"
-      onClick={() => setLang(other)}
+      onClick={() => choose(other)}
       aria-label={t('lang.switchTo')}
       title={t('lang.switchTo')}
       className="flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-extrabold text-muted hover:bg-panel focus-visible:outline-2 focus-visible:outline-saffron"

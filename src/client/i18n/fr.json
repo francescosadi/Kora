@@ -56,6 +56,11 @@
     "youWin": "Tu remportes la donne du jour",
     "theyWin": "{{name}} remporte la donne du jour",
     "koraDouble": "Un Kora compte double.",
+    "points": "Points : {{count}}",
+    "streak": "Jours d'affilée : {{count}}",
+    "saving": "Enregistrement du résultat",
+    "retry": "Réessayer",
+    "alreadyPlayed": "Tu as déjà joué la donne du jour. La prochaine arrive demain.",
     "reasons": {
       "last_trick": "Dernier pli",
       "kora_start": "Kora de départ",
@@ -71,6 +76,18 @@
       "flush": "Couleur à la distribution",
       "low_sum": "21 ou moins à la distribution"
     }
+  },
+  "loading": {
+    "today": "Distribution des cartes du jour",
+    "error": "Kora n'a pas pu charger la donne du jour. Vérifie ta connexion.",
+    "retry": "Réessayer"
+  },
+  "errors": {
+    "network": "Connexion perdue. Ta partie est gardée ici : réessaie quand tu es de nouveau en ligne.",
+    "not_logged_in": "Connecte-toi à Reddit pour classer ta partie et garder ta série.",
+    "day_closed": "Cette donne est close : la partie ne peut plus être classée.",
+    "rejected": "Le serveur n'a pas pu valider cette partie.",
+    "server": "Le serveur a rencontré un problème."
   },
   "cards": {
     "label": "{{rank}} de {{suit}}",

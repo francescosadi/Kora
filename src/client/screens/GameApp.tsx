@@ -1,0 +1,173 @@
+// La vue étendue du post : charge la donne du jour auprès du serveur, puis
+// montre la table, ou directement le résultat si la partie est déjà jouée.
+
+import { LoaderCircle, RotateCcw } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { TodayResponse } from '../../shared/api';
+import {
+  createDailyDealFromSeed,
+  PLAYER_ID,
+  type DailyDeal,
+} from '../../shared/daily';
+import { fetchToday, postFinish } from '../api';
+import { Header } from '../components/Header';
+import { ResultPanel } from '../components/ResultPanel';
+import { createDailyGame, type DailyGame } from '../game/dailyGame';
+import { createSubmitter, type Submitter } from '../game/submission';
+import { wait, yieldToUi } from '../game/timing';
+import { useI18n } from '../i18n/context';
+import { Table } from './Table';
+
+type Session = {
+  readonly deal: DailyDeal;
+  readonly game: DailyGame;
+  readonly submitter: Submitter;
+};
+
+type Screen =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'error' }
+  | { readonly kind: 'played'; readonly today: TodayResponse }
+  | { readonly kind: 'playing'; readonly session: Session };
+
+// Une partie, créée une seule fois par chargement : la donne vient de la
+// graine envoyée par le serveur, et les coups du joueur restent en mémoire
+// tant que l'envoi n'a pas réussi.
+function createSession(today: TodayResponse): Session {
+  const deal = createDailyDealFromSeed(today.dayKey, today.seed);
+  const game = createDailyGame(deal, { wait, yieldToUi, trickPauseMs: 1200 });
+  const submitter = createSubmitter(() =>
+    postFinish(
+      deal.dayKey,
+      game
+        .getMoves()
+        .filter((move) => move.playerId === PLAYER_ID)
+        .map((move) => move.cardId)
+    )
+  );
+  return { deal, game, submitter };
+}
+
+function Centered({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 bg-night px-6 text-center">
+      {children}
+    </div>
+  );
+}
+
+function PlayedScreen({ today }: { readonly today: TodayResponse }) {
+  const { t } = useI18n();
+  const result = today.result;
+  if (result === null) return null;
+  return (
+    <div className="mx-auto flex h-full max-w-[480px] flex-col bg-night">
+      <Header dayKey={today.dayKey} tier={today.tier} />
+      <ResultPanel
+        outcome={{
+          won: result.won,
+          winnerId: result.winnerId,
+          reason: result.reason,
+          claim: null,
+          double: result.points === 2,
+        }}
+        submit={{
+          kind: 'done',
+          response: {
+            status: 'ok',
+            alreadyRecorded: true,
+            result,
+            stats: today.stats,
+          },
+        }}
+        onRetry={() => undefined}
+        note={t('end.alreadyPlayed')}
+      />
+    </div>
+  );
+}
+
+export function GameApp() {
+  const { t, setLang } = useI18n();
+  const [screen, setScreen] = useState<Screen>({ kind: 'loading' });
+  // Un seul chargement à la fois, même si React lance l'effet deux fois.
+  const loading = useRef(false);
+
+  const apply = useCallback(
+    (response: Awaited<ReturnType<typeof fetchToday>>) => {
+      loading.current = false;
+      if (!response.ok) {
+        setScreen({ kind: 'error' });
+        return;
+      }
+      const today = response.data;
+      if (today.lang !== null) setLang(today.lang);
+      setScreen(
+        today.result === null
+          ? { kind: 'playing', session: createSession(today) }
+          : { kind: 'played', today }
+      );
+    },
+    [setLang]
+  );
+
+  // L'écran part de « chargement » ; seul le bouton Réessayer y revient.
+  const load = useCallback(() => {
+    if (loading.current) return;
+    loading.current = true;
+    void fetchToday().then(apply);
+  }, [apply]);
+
+  useEffect(load, [load]);
+
+  switch (screen.kind) {
+    case 'loading':
+      return (
+        <Centered>
+          <LoaderCircle
+            size={28}
+            className="text-saffron motion-safe:animate-spin"
+            aria-hidden="true"
+          />
+          <p className="text-[15px] font-extrabold text-soft">
+            {t('loading.today')}
+          </p>
+        </Centered>
+      );
+    case 'error':
+      return (
+        <Centered>
+          <p className="text-[15px] font-extrabold text-soft">
+            {t('loading.error')}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setScreen({ kind: 'loading' });
+              load();
+            }}
+            className="flex h-11 items-center gap-2 rounded-2xl bg-saffron px-6 text-[16px] font-black text-on-saffron shadow-[0_5px_0_var(--color-saffron-lip)] active:translate-y-0.5 active:shadow-[0_3px_0_var(--color-saffron-lip)]"
+          >
+            <RotateCcw size={16} strokeWidth={2.75} aria-hidden="true" />
+            {t('loading.retry')}
+          </button>
+        </Centered>
+      );
+    case 'played':
+      return <PlayedScreen today={screen.today} />;
+    case 'playing':
+      return (
+        <Table
+          deal={screen.session.deal}
+          game={screen.session.game}
+          submitter={screen.session.submitter}
+        />
+      );
+  }
+}
