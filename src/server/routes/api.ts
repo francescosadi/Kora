@@ -62,12 +62,12 @@ async function currentPlayer(): Promise<Player | null> {
 }
 
 // Le secret de la graine, réglé avec : npx devvit settings set seedSecret
+// Le journal ne contient jamais la valeur du secret, seulement cet
+// avertissement quand il manque.
 async function seedSecret(): Promise<string> {
   const secret = await settings.get<string>('seedSecret');
   if (typeof secret === 'string' && secret !== '') return secret;
-  console.warn(
-    'Kora: the seedSecret setting is empty, using the development secret.'
-  );
+  console.warn('seedSecret is not set, using the development secret');
   return DEV_SEED_SECRET;
 }
 

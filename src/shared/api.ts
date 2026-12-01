@@ -12,6 +12,13 @@ export function isLang(value: unknown): value is Lang {
 // 0 pour une défaite, 1 pour une victoire, 2 pour une victoire par Kora.
 export type Points = 0 | 1 | 2;
 
+// Un pli joué par le joueur : son numéro, et s'il l'a remporté. Le partage
+// s'en sert sans jamais dévoiler de carte.
+export type TrickLine = {
+  readonly number: number;
+  readonly won: boolean;
+};
+
 // Le résultat validé d'une partie, calculé par le serveur.
 export type DayResult = {
   readonly dayKey: DayKey;
@@ -24,6 +31,16 @@ export type DayResult = {
   readonly finishedAt: number;
   // Les cartes jouées par le joueur, dans l'ordre.
   readonly moves: readonly string[];
+  // Les plis du joueur, dans l'ordre de ses coups.
+  readonly tricks: readonly TrickLine[];
+};
+
+// La part des joueurs qui ont joué la même carte que toi à un pli, toi
+// compris. percent est arrondi à l'unité.
+export type TrickShare = {
+  readonly trick: number;
+  readonly percent: number;
+  readonly players: number;
 };
 
 export type PlayerStats = {
@@ -46,6 +63,9 @@ export type TodayResponse = {
   readonly lang: Lang | null;
   // Résultat déjà validé aujourd'hui, null s'il n'a pas encore joué.
   readonly result: DayResult | null;
+  // Pli par pli, la part des joueurs qui ont joué comme toi ; null tant que
+  // la partie du jour n'est pas jouée.
+  readonly sameAsYou: readonly TrickShare[] | null;
   readonly stats: PlayerStats;
 };
 
@@ -62,6 +82,7 @@ export type FinishResponse = {
   // true quand la partie du jour était déjà enregistrée : rien n'a changé.
   readonly alreadyRecorded: boolean;
   readonly result: DayResult;
+  readonly sameAsYou: readonly TrickShare[];
   readonly stats: PlayerStats;
 };
 
@@ -79,13 +100,26 @@ export type Board = {
   readonly total: number;
 };
 
+// Un jour de la semaine du joueur. « today » : pas encore joué aujourd'hui ;
+// « upcoming » : jour à venir ; « missed » : jour passé sans partie.
+export type WeekDayStatus = 'won' | 'lost' | 'missed' | 'today' | 'upcoming';
+
+export type WeekDay = {
+  readonly dayKey: DayKey;
+  readonly tier: Weekday;
+  readonly status: WeekDayStatus;
+};
+
 export type LeaderboardResponse = {
   readonly status: 'ok';
   readonly dayKey: DayKey;
   readonly weekKey: DayKey;
   readonly today: Board;
   readonly week: Board;
+  // Meilleures séries.
   readonly streaks: Board;
+  // Du lundi au dimanche.
+  readonly myWeek: readonly WeekDay[];
 };
 
 // POST /api/lang

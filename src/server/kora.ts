@@ -12,9 +12,13 @@ import type {
   LeaderboardResponse,
   PlayerStats,
   TodayResponse,
+  TrickLine,
+  TrickShare,
+  WeekDay,
 } from '../shared/api';
 import { isLang } from '../shared/api';
 import { dailySeed, PLAYER_ID } from '../shared/daily';
+import type { FapFapReason } from '../shared/engine/fapfap/src/index';
 import {
   addDays,
   difficultyFor,
@@ -80,7 +84,7 @@ type UserRecord = {
   played: number;
 };
 
-function count(value: string | undefined): number {
+function count(value: string | null | undefined): number {
   const n = Number(value ?? '0');
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
@@ -112,30 +116,236 @@ function statsOf(user: UserRecord, today: DayKey): PlayerStats {
   };
 }
 
-function parseResult(raw: string | undefined): DayResult | null {
+// ---------- Le résultat enregistré ----------
+
+// Ce que contient Redis : le résultat, et « applied », qui passe à true une
+// fois la série, les classements et les statistiques mis à jour.
+type StoredResult = {
+  readonly result: DayResult;
+  readonly applied: boolean;
+};
+
+const REASONS: readonly FapFapReason[] = [
+  'claim',
+  'reboxe',
+  'kora_start',
+  'kora_end',
+  'last_trick',
+  'cancelled',
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function trickLineOf(value: unknown): TrickLine[] {
+  if (
+    isRecord(value) &&
+    typeof value.number === 'number' &&
+    typeof value.won === 'boolean'
+  ) {
+    return [{ number: value.number, won: value.won }];
+  }
+  return [];
+}
+
+function parseStored(raw: string | undefined): StoredResult | null {
   if (raw === undefined) return null;
+  let value: unknown;
   try {
-    const value: unknown = JSON.parse(raw);
-    return isDayResult(value) ? value : null;
+    value = JSON.parse(raw);
   } catch {
     return null;
   }
+  if (!isRecord(value)) return null;
+  const { dayKey, won, reason, winnerId, points, finishedAt, moves, tricks } =
+    value;
+  const knownReason = REASONS.find((r) => r === reason);
+  if (
+    typeof dayKey !== 'string' ||
+    typeof won !== 'boolean' ||
+    knownReason === undefined ||
+    !(points === 0 || points === 1 || points === 2) ||
+    typeof finishedAt !== 'number' ||
+    !Array.isArray(moves)
+  ) {
+    return null;
+  }
+  return {
+    result: {
+      dayKey,
+      won,
+      reason: knownReason,
+      winnerId: typeof winnerId === 'string' ? winnerId : null,
+      points,
+      finishedAt,
+      moves: moves.filter((m: unknown) => typeof m === 'string'),
+      tricks: Array.isArray(tricks) ? tricks.flatMap(trickLineOf) : [],
+    },
+    // Les parties enregistrées avant l'arrivée du marqueur étaient complètes.
+    applied: value.applied !== false,
+  };
 }
 
-function isDayResult(value: unknown): value is DayResult {
+function storedJson(result: DayResult, applied: boolean): string {
+  return JSON.stringify({ ...result, applied });
+}
+
+// ---------- Les mises à jour qui suivent l'enregistrement ----------
+//
+// Le résultat est d'abord écrit avec applied à false, puis viennent la série,
+// les classements et les statistiques, et enfin applied passe à true. Si le
+// serveur tombe entre les deux, /api/today et /api/finish relancent ces
+// mises à jour.
+//
+// Elles peuvent donc tourner plusieurs fois, parfois en même temps. Les
+// écritures absolues (zAdd d'un score calculé, hSet d'un pseudo) ne craignent
+// rien. Les trois écritures qui ajoutent (fiche du joueur, points de la
+// semaine, cartes par pli) passent chacune par un marqueur posé avec hSetNX :
+// seul le premier qui le pose les fait. Si le serveur tombe juste après le
+// marqueur, cette étape est perdue, mais rien n'est jamais compté deux fois.
+
+async function once(
+  store: KoraStore,
+  dayKey: DayKey,
+  userId: string,
+  step: 'user' | 'week' | 'tricks'
+): Promise<boolean> {
   return (
-    typeof value === 'object' &&
-    value !== null &&
-    'dayKey' in value &&
-    typeof value.dayKey === 'string' &&
-    'won' in value &&
-    typeof value.won === 'boolean' &&
-    'points' in value &&
-    (value.points === 0 || value.points === 1 || value.points === 2) &&
-    'finishedAt' in value &&
-    typeof value.finishedAt === 'number' &&
-    'moves' in value &&
-    Array.isArray(value.moves)
+    (await store.hSetNX(keys.applied(dayKey), `${userId}:${step}`, '1')) === 1
+  );
+}
+
+async function applyResult(
+  store: KoraStore,
+  player: Player,
+  result: DayResult
+): Promise<void> {
+  const { dayKey, finishedAt } = result;
+  const week = weekKeyOf(dayKey);
+
+  if (await once(store, dayKey, player.userId, 'user')) {
+    const user = await readUser(store, player.userId);
+    const updated = { ...user };
+    // Une partie de la veille enregistrée après celle du jour (deux onglets)
+    // compte pour les points, mais ne touche pas à la série.
+    if (user.lastDay === null || user.lastDay < dayKey) {
+      updated.streak =
+        user.lastDay === addDays(dayKey, -1) ? user.streak + 1 : 1;
+      updated.lastDay = dayKey;
+    }
+    updated.bestStreak = Math.max(user.bestStreak, updated.streak);
+    updated.wins = user.wins + (result.won ? 1 : 0);
+    updated.played = user.played + 1;
+    await store.hSet(keys.user(player.userId), {
+      lastDay: updated.lastDay ?? '',
+      streak: String(updated.streak),
+      bestStreak: String(updated.bestStreak),
+      wins: String(updated.wins),
+      played: String(updated.played),
+    });
+  }
+
+  if (await once(store, dayKey, player.userId, 'week')) {
+    await store.hIncrBy(keys.weekPoints(week), player.userId, result.points);
+  }
+
+  if (await once(store, dayKey, player.userId, 'tricks')) {
+    await Promise.all(
+      result.moves.map((cardId, i) =>
+        store.hIncrBy(
+          keys.trickPlays(dayKey, result.tricks[i]?.number ?? i + 1),
+          cardId,
+          1
+        )
+      )
+    );
+  }
+
+  // Les écritures absolues, rejouables à volonté.
+  const [weekTotal, user, streakScore] = await Promise.all([
+    store.hGet(keys.weekPoints(week), player.userId),
+    readUser(store, player.userId),
+    store.zScore(keys.streakBoard(), player.userId),
+  ]);
+  const boardedStreak =
+    streakScore === undefined ? 0 : valueOfScore(streakScore);
+  await Promise.all([
+    store.hSet(keys.names(), { [player.userId]: player.username }),
+    store.zAdd(keys.dayBoard(dayKey), {
+      member: player.userId,
+      score: rankScore(result.points, finishedAt),
+    }),
+    store.zAdd(keys.weekBoard(week), {
+      member: player.userId,
+      score: rankScore(count(weekTotal), finishedAt),
+    }),
+    user.bestStreak > boardedStreak
+      ? store.zAdd(keys.streakBoard(), {
+          member: player.userId,
+          score: rankScore(user.bestStreak, finishedAt),
+        })
+      : Promise.resolve(0),
+  ]);
+
+  await store.hSet(keys.results(dayKey), {
+    [player.userId]: storedJson(result, true),
+  });
+}
+
+// Lit le résultat du joueur pour ce jour et termine les mises à jour s'il en
+// manque.
+async function readResult(
+  store: KoraStore,
+  player: Player,
+  dayKey: DayKey
+): Promise<DayResult | null> {
+  const stored = parseStored(
+    await store.hGet(keys.results(dayKey), player.userId)
+  );
+  if (stored === null) return null;
+  if (!stored.applied) await applyResult(store, player, stored.result);
+  return stored.result;
+}
+
+// ---------- Les statistiques par pli ----------
+
+// La part des joueurs qui ont joué cette carte, parmi tous ceux qui ont joué
+// ce pli.
+export function sharePercent(
+  plays: Readonly<Record<string, number>>,
+  cardId: string
+): { readonly percent: number; readonly players: number } {
+  const players = Object.values(plays).reduce((sum, n) => sum + n, 0);
+  const same = plays[cardId] ?? 0;
+  return {
+    percent: players === 0 ? 0 : Math.round((100 * same) / players),
+    players,
+  };
+}
+
+// Combien de joueurs ont joué chaque carte au pli donné.
+export async function trickPlays(
+  store: KoraStore,
+  dayKey: DayKey,
+  trick: number
+): Promise<Record<string, number>> {
+  const raw = await store.hGetAll(keys.trickPlays(dayKey, trick));
+  return Object.fromEntries(
+    Object.entries(raw).map(([card, n]) => [card, count(n)])
+  );
+}
+
+async function sameAsYou(
+  store: KoraStore,
+  result: DayResult
+): Promise<TrickShare[]> {
+  return Promise.all(
+    result.moves.map(async (cardId, i) => {
+      const trick = result.tricks[i]?.number ?? i + 1;
+      const plays = await trickPlays(store, result.dayKey, trick);
+      return { trick, ...sharePercent(plays, cardId) };
+    })
   );
 }
 
@@ -161,20 +371,25 @@ export async function getToday(
       username: null,
       lang: null,
       result: null,
+      sameAsYou: null,
       stats: { streak: 0, bestStreak: 0, wins: 0, played: 0 },
     };
   }
-  const [user, rawResult] = await Promise.all([
-    readUser(store, player.userId),
-    store.hGet(keys.results(dayKey), player.userId),
+  const [result] = await Promise.all([
+    readResult(store, player, dayKey),
     store.hSet(keys.names(), { [player.userId]: player.username }),
+  ]);
+  const [user, shares] = await Promise.all([
+    readUser(store, player.userId),
+    result === null ? Promise.resolve(null) : sameAsYou(store, result),
   ]);
   return {
     ...base,
     loggedIn: true,
     username: player.username,
     lang: user.lang,
-    result: parseResult(rawResult),
+    result,
+    sameAsYou: shares,
     stats: statsOf(user, dayKey),
   };
 }
@@ -189,23 +404,27 @@ export async function finishDay(
   now: Date
 ): Promise<FinishResponse> {
   const dayKey = acceptDay(request.dayKey, now);
-  const resultsKey = keys.results(dayKey);
 
-  const already = async (): Promise<FinishResponse | null> => {
-    const existing = parseResult(await store.hGet(resultsKey, player.userId));
-    if (existing === null) return null;
-    const user = await readUser(store, player.userId);
+  const respond = async (
+    result: DayResult,
+    alreadyRecorded: boolean
+  ): Promise<FinishResponse> => {
+    const [user, shares] = await Promise.all([
+      readUser(store, player.userId),
+      sameAsYou(store, result),
+    ]);
     return {
       status: 'ok',
-      alreadyRecorded: true,
-      result: existing,
+      alreadyRecorded,
+      result,
+      sameAsYou: shares,
       stats: statsOf(user, utcDayKey(now)),
     };
   };
 
   // Une deuxième soumission renvoie le résultat déjà enregistré, sans rejouer.
-  const first = await already();
-  if (first !== null) return first;
+  const existing = await readResult(store, player, dayKey);
+  if (existing !== null) return respond(existing, true);
 
   const replay = await replayDay(
     dayKey,
@@ -214,7 +433,6 @@ export async function finishDay(
   );
   if (!replay.ok) throw new KoraError(replay.code, replay.message);
 
-  const finishedAt = now.getTime();
   const result: DayResult = {
     dayKey,
     won:
@@ -223,82 +441,31 @@ export async function finishDay(
     reason: replay.result.reason,
     winnerId: replay.result.players[0] ?? null,
     points: pointsFor(replay.result),
-    finishedAt,
+    finishedAt: now.getTime(),
     moves: [...request.moves],
+    tricks: replay.tricks.map((number) => ({
+      number,
+      won:
+        replay.state.tricks.find((trick) => trick.number === number)
+          ?.winnerId === PLAYER_ID,
+    })),
   };
 
   // L'écriture qui compte : une seule partie classée par joueur et par jour.
   // hSetNX est atomique ; si deux envois arrivent ensemble, un seul passe.
   const claimed = await store.hSetNX(
-    resultsKey,
+    keys.results(dayKey),
     player.userId,
-    JSON.stringify(result)
+    storedJson(result, false)
   );
   if (claimed === 0) {
-    const second = await already();
-    if (second !== null) return second;
+    const second = await readResult(store, player, dayKey);
+    if (second !== null) return respond(second, true);
     throw new KoraError('server_error', 'The result could not be recorded.');
   }
 
-  // La suite ne s'exécute qu'une fois par joueur et par jour.
-  const user = await readUser(store, player.userId);
-  const updated = { ...user };
-  // Une partie de la veille envoyée après celle du jour (deux onglets) compte
-  // pour les points, mais ne touche pas à la série.
-  if (user.lastDay === null || user.lastDay < dayKey) {
-    updated.streak = user.lastDay === addDays(dayKey, -1) ? user.streak + 1 : 1;
-    updated.lastDay = dayKey;
-  }
-  updated.bestStreak = Math.max(user.bestStreak, updated.streak);
-  updated.wins = user.wins + (result.won ? 1 : 0);
-  updated.played = user.played + 1;
-
-  const week = weekKeyOf(dayKey);
-  const weekTotal = await store.hIncrBy(
-    keys.weekPoints(week),
-    player.userId,
-    result.points
-  );
-
-  await Promise.all([
-    store.hSet(keys.user(player.userId), {
-      lastDay: updated.lastDay ?? '',
-      streak: String(updated.streak),
-      bestStreak: String(updated.bestStreak),
-      wins: String(updated.wins),
-      played: String(updated.played),
-    }),
-    store.hSet(keys.names(), { [player.userId]: player.username }),
-    store.zAdd(keys.dayBoard(dayKey), {
-      member: player.userId,
-      score: rankScore(result.points, finishedAt),
-    }),
-    store.zAdd(keys.weekBoard(week), {
-      member: player.userId,
-      score: rankScore(weekTotal, finishedAt),
-    }),
-    updated.bestStreak > user.bestStreak
-      ? store.zAdd(keys.streakBoard(), {
-          member: player.userId,
-          score: rankScore(updated.bestStreak, finishedAt),
-        })
-      : Promise.resolve(0),
-    // Pour chaque pli, la carte jouée par le joueur.
-    ...request.moves.map((cardId, i) =>
-      store.hIncrBy(
-        keys.trickPlays(dayKey, replay.tricks[i] ?? i + 1),
-        cardId,
-        1
-      )
-    ),
-  ]);
-
-  return {
-    status: 'ok',
-    alreadyRecorded: false,
-    result,
-    stats: statsOf(updated, utcDayKey(now)),
-  };
+  await applyResult(store, player, result);
+  return respond(result, false);
 }
 
 // ---------- GET /api/leaderboard ----------
@@ -336,6 +503,51 @@ async function readBoard(
   return { top: entries, me, total };
 }
 
+// Les sept jours de la semaine du joueur, du lundi au dimanche.
+export function weekDays(
+  today: DayKey,
+  results: readonly (DayResult | null)[]
+): WeekDay[] {
+  const monday = weekKeyOf(today);
+  return Array.from({ length: 7 }, (_, i) => {
+    const dayKey = addDays(monday, i);
+    const result = results[i] ?? null;
+    return {
+      dayKey,
+      tier: difficultyFor(dayKey).tier,
+      status:
+        result !== null
+          ? result.won
+            ? 'won'
+            : 'lost'
+          : dayKey === today
+            ? 'today'
+            : dayKey < today
+              ? 'missed'
+              : 'upcoming',
+    };
+  });
+}
+
+async function myWeek(
+  store: KoraStore,
+  userId: string | null,
+  today: DayKey
+): Promise<WeekDay[]> {
+  const monday = weekKeyOf(today);
+  const results = await Promise.all(
+    Array.from({ length: 7 }, async (_, i) => {
+      const dayKey = addDays(monday, i);
+      if (userId === null || dayKey > today) return null;
+      return (
+        parseStored(await store.hGet(keys.results(dayKey), userId))?.result ??
+        null
+      );
+    })
+  );
+  return weekDays(today, results);
+}
+
 export async function getLeaderboard(
   store: KoraStore,
   userId: string | null,
@@ -343,12 +555,21 @@ export async function getLeaderboard(
 ): Promise<LeaderboardResponse> {
   const dayKey = utcDayKey(now);
   const weekKey = weekKeyOf(dayKey);
-  const [today, week, streaks] = await Promise.all([
+  const [today, week, streaks, days] = await Promise.all([
     readBoard(store, keys.dayBoard(dayKey), userId),
     readBoard(store, keys.weekBoard(weekKey), userId),
     readBoard(store, keys.streakBoard(), userId),
+    myWeek(store, userId, dayKey),
   ]);
-  return { status: 'ok', dayKey, weekKey, today, week, streaks };
+  return {
+    status: 'ok',
+    dayKey,
+    weekKey,
+    today,
+    week,
+    streaks,
+    myWeek: days,
+  };
 }
 
 // ---------- POST /api/lang ----------
@@ -359,18 +580,4 @@ export async function saveLang(
   lang: Lang
 ): Promise<void> {
   await store.hSet(keys.user(userId), { lang });
-}
-
-// ---------- Statistiques par pli ----------
-
-// Combien de joueurs ont joué chaque carte au pli donné.
-export async function trickPlays(
-  store: KoraStore,
-  dayKey: DayKey,
-  trick: number
-): Promise<Record<string, number>> {
-  const raw = await store.hGetAll(keys.trickPlays(dayKey, trick));
-  return Object.fromEntries(
-    Object.entries(raw).map(([card, n]) => [card, count(n)])
-  );
 }

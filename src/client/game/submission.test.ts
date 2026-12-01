@@ -14,7 +14,9 @@ const done: FinishResponse = {
     points: 1,
     finishedAt: 0,
     moves: [],
+    tricks: [],
   },
+  sameAsYou: [],
   stats: { streak: 1, bestStreak: 1, wins: 1, played: 1 },
 };
 

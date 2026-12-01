@@ -17,11 +17,13 @@ import {
   getToday,
   KoraError,
   saveLang,
+  sharePercent,
   trickPlays,
+  weekDays,
 } from './kora';
 import { keys, rankScore, valueOfScore } from './redis';
 import { pointsFor, replayDay } from './replay';
-import { createMemoryStore } from './testing/memoryStore';
+import { createMemoryStore, type MemoryStore } from './testing/memoryStore';
 
 const SECRET = 'test-secret';
 // Un lundi : robots tranquilles, les tests restent rapides.
@@ -472,5 +474,253 @@ describe('GET /api/today et POST /api/lang', () => {
     expect(today.lang).toBe('fr');
     expect(today.username).toBe('alice');
     expect(today.result).toEqual(finished.result);
+  });
+});
+
+describe('les pourcentages par pli', () => {
+  it('donnent la part des joueurs qui ont joué la même carte, toi compris', () => {
+    expect(sharePercent({ '8-hearts': 2, '3-clubs': 1 }, '8-hearts')).toEqual({
+      percent: 67,
+      players: 3,
+    });
+    expect(sharePercent({ '8-hearts': 2, '3-clubs': 1 }, '3-clubs')).toEqual({
+      percent: 33,
+      players: 3,
+    });
+    expect(sharePercent({}, '8-hearts')).toEqual({ percent: 0, players: 0 });
+  });
+
+  it('arrivent avec le résultat, dans /api/finish puis /api/today', async () => {
+    const store = createMemoryStore();
+    const first = await playDay(MONDAY, (legal) => legal[0] ?? '');
+    const last = await playDay(
+      MONDAY,
+      (legal) => legal[legal.length - 1] ?? ''
+    );
+    const alone = await finishDay(
+      store,
+      alice,
+      { dayKey: MONDAY, moves: first.moves },
+      SECRET,
+      at(MONDAY)
+    );
+    // Seule à avoir joué : 100 % à chaque pli.
+    expect(alone.sameAsYou.map((s) => [s.percent, s.players])).toEqual(
+      first.moves.map(() => [100, 1])
+    );
+    expect(alone.sameAsYou.map((s) => s.trick)).toEqual(
+      alone.result.tricks.map((t) => t.number)
+    );
+    await finishDay(
+      store,
+      bob,
+      { dayKey: MONDAY, moves: last.moves },
+      SECRET,
+      at(MONDAY)
+    );
+    const today = await getToday(store, alice, SECRET, at(MONDAY, '20:00:00'));
+    expect(today.sameAsYou).not.toBeNull();
+    for (const [i, share] of (today.sameAsYou ?? []).entries()) {
+      const same = first.moves[i] === last.moves[i];
+      expect(share.players).toBe(2);
+      expect(share.percent).toBe(same ? 100 : 50);
+    }
+  });
+
+  it('restent vides tant que la partie du jour n’est pas jouée', async () => {
+    const store = createMemoryStore();
+    const today = await getToday(store, alice, SECRET, at(MONDAY));
+    expect(today.sameAsYou).toBeNull();
+  });
+});
+
+// Un Redis qui tombe en panne une fois, au premier appel de hSetNX qui
+// répond à la condition.
+function crashOnce(
+  store: MemoryStore,
+  when: (key: string, field: string) => boolean
+): MemoryStore {
+  let crashed = false;
+  return {
+    ...store,
+    hSetNX: async (key, field, value) => {
+      if (!crashed && when(key, field)) {
+        crashed = true;
+        throw new Error('panne simulée');
+      }
+      return store.hSetNX(key, field, value);
+    },
+  };
+}
+
+function storedApplied(store: MemoryStore, userId: string): unknown {
+  const raw = store.dumpHash(keys.results(MONDAY))[userId] ?? '{}';
+  const value: unknown = JSON.parse(raw);
+  return typeof value === 'object' && value !== null && 'applied' in value
+    ? value.applied
+    : undefined;
+}
+
+describe('le marqueur « applied »', () => {
+  // La panne tombe juste après l'enregistrement du résultat, avant la série,
+  // les classements et les statistiques.
+  const afterRecord = (key: string) => key === keys.applied(MONDAY);
+
+  it('passe à true une fois les mises à jour faites', async () => {
+    const store = createMemoryStore();
+    const { moves } = await playDay(MONDAY);
+    await finishDay(
+      store,
+      alice,
+      { dayKey: MONDAY, moves },
+      SECRET,
+      at(MONDAY)
+    );
+    expect(storedApplied(store, alice.userId)).toBe(true);
+  });
+
+  it('fait rattraper par /api/today les mises à jour perdues dans une panne, une seule fois', async () => {
+    const memory = createMemoryStore();
+    const store = crashOnce(memory, afterRecord);
+    const { moves } = await playDay(MONDAY);
+    await expect(
+      finishDay(store, alice, { dayKey: MONDAY, moves }, SECRET, at(MONDAY))
+    ).rejects.toThrow('panne simulée');
+
+    // Le résultat est là, mais rien d'autre.
+    expect(storedApplied(memory, alice.userId)).toBe(false);
+    expect(memory.dumpHash(keys.user(alice.userId))).toEqual({});
+
+    const today = await getToday(store, alice, SECRET, at(MONDAY, '12:05:00'));
+    expect(today.result?.moves).toEqual(moves);
+    expect(today.stats.played).toBe(1);
+    expect(storedApplied(memory, alice.userId)).toBe(true);
+
+    // Les passages suivants ne recomptent rien.
+    await getToday(store, alice, SECRET, at(MONDAY, '12:06:00'));
+    const again = await finishDay(
+      store,
+      alice,
+      { dayKey: MONDAY, moves },
+      SECRET,
+      at(MONDAY, '12:07:00')
+    );
+    expect(again.alreadyRecorded).toBe(true);
+    expect(again.stats.played).toBe(1);
+    const points = today.result?.points ?? -1;
+    expect(memory.dumpHash(keys.weekPoints(MONDAY))[alice.userId]).toBe(
+      String(points)
+    );
+    for (const share of again.sameAsYou) expect(share.players).toBe(1);
+    const board = await getLeaderboard(store, alice.userId, at(MONDAY));
+    expect(board.today.me?.score).toBe(points);
+    expect(board.week.me?.score).toBe(points);
+    expect(board.streaks.me?.score).toBe(1);
+  });
+
+  it('fait aussi rattraper par /api/finish, même quand plusieurs rattrapages arrivent ensemble', async () => {
+    const memory = createMemoryStore();
+    const store = crashOnce(memory, afterRecord);
+    const { moves } = await playDay(MONDAY);
+    await finishDay(
+      store,
+      alice,
+      { dayKey: MONDAY, moves },
+      SECRET,
+      at(MONDAY)
+    ).catch(() => null);
+
+    const [a, b, c] = await Promise.all([
+      finishDay(store, alice, { dayKey: MONDAY, moves }, SECRET, at(MONDAY)),
+      finishDay(store, alice, { dayKey: MONDAY, moves }, SECRET, at(MONDAY)),
+      getToday(store, alice, SECRET, at(MONDAY)),
+    ]);
+    expect([a.alreadyRecorded, b.alreadyRecorded]).toEqual([true, true]);
+    expect([a.stats.played, b.stats.played, c.stats.played]).toEqual([1, 1, 1]);
+    expect(memory.dumpHash(keys.weekPoints(MONDAY))[alice.userId]).toBe(
+      String(a.result.points)
+    );
+    const plays = await trickPlays(
+      store,
+      MONDAY,
+      a.result.tricks[0]?.number ?? 1
+    );
+    expect(Object.values(plays).reduce((x, y) => x + y, 0)).toBe(1);
+  });
+});
+
+describe('la semaine du joueur', () => {
+  it('donne sept jours, la difficulté de chacun et le résultat des jours joués', () => {
+    const played = (dayKey: DayKey, won: boolean) => ({
+      dayKey,
+      won,
+      reason: 'last_trick' as const,
+      winnerId: null,
+      points: 0 as const,
+      finishedAt: 0,
+      moves: [],
+      tricks: [],
+    });
+    const days = weekDays('2026-12-03', [
+      played('2026-11-30', true),
+      null,
+      played('2026-12-02', false),
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(days.map((d) => d.dayKey)).toEqual([
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+    ]);
+    expect(days.map((d) => d.tier)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(days.map((d) => d.status)).toEqual([
+      'won',
+      'missed',
+      'lost',
+      'today',
+      'upcoming',
+      'upcoming',
+      'upcoming',
+    ]);
+  });
+
+  it('arrive avec le classement, d’après les parties enregistrées', async () => {
+    const store = createMemoryStore();
+    const { moves } = await playDay(MONDAY);
+    const played = await finishDay(
+      store,
+      alice,
+      { dayKey: MONDAY, moves },
+      SECRET,
+      at(MONDAY)
+    );
+    const board = await getLeaderboard(store, alice.userId, at('2026-12-02'));
+    expect(board.myWeek.map((d) => d.status)).toEqual([
+      played.result.won ? 'won' : 'lost',
+      'missed',
+      'today',
+      'upcoming',
+      'upcoming',
+      'upcoming',
+      'upcoming',
+    ]);
+    // Sans compte : aucune partie, seulement le calendrier.
+    const visitor = await getLeaderboard(store, null, at('2026-12-02'));
+    expect(visitor.myWeek.map((d) => d.status)).toEqual([
+      'missed',
+      'missed',
+      'today',
+      'upcoming',
+      'upcoming',
+      'upcoming',
+      'upcoming',
+    ]);
   });
 });

@@ -83,6 +83,7 @@ function PlayedScreen({ today }: { readonly today: TodayResponse }) {
             status: 'ok',
             alreadyRecorded: true,
             result,
+            sameAsYou: today.sameAsYou ?? [],
             stats: today.stats,
           },
         }}

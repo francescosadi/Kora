@@ -5,7 +5,8 @@
 // en mémoire (testing/memoryStore.ts).
 //
 // Clés :
-//   kora:day:<jour>:results      hash  joueur -> résultat validé (JSON)
+//   kora:day:<jour>:results      hash  joueur -> résultat validé (JSON, avec « applied »)
+//   kora:day:<jour>:applied      hash  « joueur:étape » -> 1, chaque compteur incrémenté une fois
 //   kora:day:<jour>:board        zset  classement du jour
 //   kora:day:<jour>:trick:<n>    hash  carte -> nombre de joueurs l'ayant jouée au pli n
 //   kora:week:<lundi>:points     hash  joueur -> points de la semaine
@@ -41,6 +42,7 @@ export type KoraStore = {
 
 export const keys = {
   results: (day: DayKey) => `kora:day:${day}:results`,
+  applied: (day: DayKey) => `kora:day:${day}:applied`,
   dayBoard: (day: DayKey) => `kora:day:${day}:board`,
   trickPlays: (day: DayKey, trick: number) => `kora:day:${day}:trick:${trick}`,
   weekPoints: (week: DayKey) => `kora:week:${week}:points`,
