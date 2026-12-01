@@ -5,7 +5,7 @@
 // un joueur remonter à son état à partir des cartes qu'il voit, et en déduire
 // les mains adverses. Ici, sans la graine, les tirages sont imprévisibles, et
 // n'importe qui peut refaire le calcul avec un outil SHA-256 standard pour
-// vérifier une partie une fois la graine révélée (docs/SECURITE.md, section 5).
+// vérifier une partie une fois la graine révélée.
 
 import { asciiBytes, sha256, toHex } from "./sha256";
 
@@ -14,7 +14,7 @@ const MIN_SEED_BYTES = 16;
 
 // Transforme des octets aléatoires en graine. Les octets doivent venir du
 // générateur cryptographique du système : crypto.randomBytes sur le serveur,
-// expo-crypto sur le téléphone. Jamais de Math.random.
+// crypto.getRandomValues dans le navigateur. Jamais de Math.random.
 export function createSeed(randomBytes: Uint8Array): string {
   if (randomBytes.length < MIN_SEED_BYTES) {
     throw new Error(

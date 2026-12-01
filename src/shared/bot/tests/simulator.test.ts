@@ -1,5 +1,5 @@
-// Adapté pour le kit : dans Flatta, ces tests du simulateur jouaient Tia 21.
-// Ici, ils vérifient les mêmes garanties avec FapFap, seul jeu du kit.
+// Les garanties du simulateur, vérifiées avec FapFap : parties complètes,
+// coups illégaux repérés, parties bloquées signalées.
 
 import { describe, expect, it } from "vitest";
 import { createRng } from "../../engine/core/src/random";

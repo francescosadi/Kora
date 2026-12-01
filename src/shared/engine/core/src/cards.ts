@@ -1,7 +1,6 @@
-// Le jeu commun de 54 cartes, dont chaque jeu de la plateforme tire son paquet :
-// Tia 21 (35 cartes), FapFap (31) et le Tcheck (les 54).
-// Les valeurs de calcul (l'As vaut 11 dans Tia 21, par exemple) et la
-// composition des paquets appartiennent à chaque jeu, pas au cœur.
+// Le jeu commun de 54 cartes, dont un jeu de cartes tire son paquet : FapFap
+// en garde 31. Les valeurs de calcul et la composition des paquets
+// appartiennent à chaque jeu, pas au cœur.
 
 // Noms techniques des enseignes. L'affichage peut les renommer selon le jeu :
 // dans FapFap, le cœur s'appelle Koubi et le carreau Zing.
@@ -10,7 +9,7 @@ export type Suit = "spades" | "hearts" | "diamonds" | "clubs";
 export const SUITS: readonly Suit[] = ["spades", "hearts", "diamonds", "clubs"];
 
 // Tous les rangs d'un jeu de 52 cartes. Chaque jeu n'en utilise qu'une partie :
-// Tia 21 va du 3 au 10 plus l'As, FapFap du 3 au 10, le Tcheck les utilise tous.
+// FapFap va du 3 au 10.
 export type Rank = "A" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "J" | "Q" | "K";
 
 export const RANKS: readonly Rank[] = [
@@ -30,8 +29,7 @@ export const RANKS: readonly Rank[] = [
 ];
 
 // Rouge ou noir : la couleur d'une enseigne, et celle d'un Joker, qui n'a pas
-// d'enseigne. Le Tcheck s'en sert (un Joker rouge se pose sur du cœur ou du
-// carreau), et l'affichage aussi.
+// d'enseigne. L'affichage s'en sert.
 export type CardColor = "red" | "black";
 
 export const JOKER_COLORS: readonly CardColor[] = ["red", "black"];

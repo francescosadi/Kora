@@ -1,5 +1,4 @@
-// FapFap selon le contrat CardGameEngine (docs/ARCHITECTURE.md, section 4),
-// règles V1.3 de docs/regles/fapfap.md.
+// FapFap selon le contrat CardGameEngine, règles version 1.3.
 //
 // Le moteur gère une seule donne. L'application ou le serveur enchaîne les
 // manches avec nextRoundPlayers : le premier joueur tourne après une manche
@@ -21,7 +20,7 @@ export const TRICK_COUNT = 5;
 
 export interface FapFapConfig extends TableConfig {
   readonly gameId: "fapfap";
-  // Option de table, comme dans Tia 21 (section 9).
+  // Option de table (section 9).
   readonly koraEnabled: boolean;
 }
 
@@ -65,7 +64,7 @@ export type FapFapReason =
   | "kora_end"
   // Le gagnant du cinquième pli gagne la manche (section 7).
   | "last_trick"
-  // Tous les joueurs écartés : mises rendues (A.4.9).
+  // Tous les joueurs écartés : manche annulée, sans gagnant (A.4.9).
   | "cancelled";
 
 export interface FapFapResult extends GameResult {
@@ -117,9 +116,9 @@ export interface FapFapView {
 
 // ---------- Choix isolés ----------
 
-// Distribution : cinq cartes d'affilée par joueur, dans l'ordre de la table,
-// comme les donnes fixées de Tia 21. Le mélange rend l'ordre indifférent ;
-// seule la relecture d'une graine en dépend.
+// Distribution : cinq cartes d'affilée par joueur, dans l'ordre de la table.
+// Le mélange rend l'ordre indifférent ; seule la relecture d'une graine en
+// dépend.
 export function dealHands(
   players: readonly PlayerId[],
   deck: readonly FapFapCard[],
@@ -239,7 +238,7 @@ export function createGameFromDeck(
       },
     };
   }
-  // Une revendication fait payer la mise simple, quelle qu'elle soit (A.4.6).
+  // Une revendication compte simple, quelle qu'elle soit (A.4.6).
   return {
     ...finished,
     result: {
@@ -389,7 +388,7 @@ function finishWithKora(
   winner: PlayerId,
   reason: "kora_start" | "kora_end",
 ): FapFapState {
-  // Chaque perdant paie le double ; le moteur l'annonce sans rien prélever.
+  // Le Kora compte double ; le moteur se contente de l'annoncer.
   return {
     ...state,
     phase: "finished",
@@ -407,8 +406,8 @@ function finishWithKora(
   };
 }
 
-// Tous les joueurs écartés : la manche est annulée et chacun reprend sa mise,
-// sans commission, comme dans Tia 21 (A.4.9). Personne n'est classé perdant.
+// Tous les joueurs écartés : la manche est annulée, sans gagnant (A.4.9).
+// Personne n'est classé perdant.
 function allExcluded(state: FapFapState): boolean {
   return state.seats.every((seat) => seat.excluded);
 }

@@ -1,6 +1,6 @@
 // SHA-256 (FIPS 180-4) écrit en TypeScript pur. Le moteur doit tourner à
-// l'identique sur le serveur et sur le téléphone, sans API Node ni API du
-// navigateur, et Hermes n'offre pas de fonction de hachage en standard.
+// l'identique sur le serveur et dans le navigateur, sans API Node ni API du
+// navigateur : la même fonction sert des deux côtés.
 // Validé contre les vecteurs de test officiels (voir sha256.test.ts).
 
 const K = new Uint32Array([

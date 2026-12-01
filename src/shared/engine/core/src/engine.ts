@@ -1,26 +1,25 @@
-// Le contrat que chaque jeu de la plateforme implémente (docs/ARCHITECTURE.md, section 4).
-// Le serveur, l'application et les bots ne connaissent que lui : ajouter un jeu
-// ne demande de toucher à aucun d'eux.
+// Le contrat qu'un moteur de jeu de cartes implémente. Le serveur, l'interface
+// et les bots ne connaissent que lui.
 
 export type PlayerId = string;
 
 // Options communes à toutes les tables. Chaque jeu étend ce type avec les
-// siennes (le Kora et la règle d'égalité pour Tia 21, par exemple). La
-// configuration est figée au démarrage de la partie.
+// siennes (le Kora pour FapFap, par exemple). La configuration est figée au
+// démarrage de la partie.
 export interface TableConfig {
   readonly gameId: string;
 }
 
-// Ce que le moteur déclare en fin de manche, sans jamais appliquer lui-même
-// l'effet économique : c'est la couche économie qui prélève, rembourse ou double.
+// Ce que le moteur déclare en fin de manche : qui gagne, et combien compte
+// la victoire. Ce qu'on en fait (points, classement) se décide ailleurs.
 export interface GameResult {
   // "win" : un ou plusieurs gagnants désignés.
-  // "tie" : égalité, réglée par la table (doublure ou remboursement dans Tia 21).
-  // "void" : donne annulée sans gagnant ni règlement (la reboxe de FapFap).
+  // "tie" : égalité, que la table règle à sa façon.
+  // "void" : donne annulée, sans gagnant (la reboxe de FapFap).
   readonly outcome: "win" | "tie" | "void";
   // Gagnants pour "win", joueurs à égalité pour "tie", vide pour "void".
   readonly players: readonly PlayerId[];
-  // Multiple de la mise payé par chaque perdant : 2 pour un Kora, 1 sinon.
+  // Poids de la victoire : 2 pour un Kora, qui compte double, 1 sinon.
   readonly stakeMultiplier: number;
   // Les cartes qui ont fait gagner, que la table met en avant en fin de
   // manche (identifiants). Vide quand aucune carte n'en est la cause : donne

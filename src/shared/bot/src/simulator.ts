@@ -1,8 +1,7 @@
 // Parties bot contre bot, pour tous les jeux qui respectent le contrat
 // CardGameEngine. Le simulateur ne passe que par le contrat : chaque bot reçoit
 // viewFor et legalActions, et chaque coup est vérifié avant d'être appliqué.
-// Sert aux tests de robustesse et, plus tard, à l'équilibrage des règles
-// (docs/ARCHITECTURE.md, section 5.5).
+// Sert aux tests de robustesse et à l'équilibrage des robots.
 
 import type {
   CardGameEngine,

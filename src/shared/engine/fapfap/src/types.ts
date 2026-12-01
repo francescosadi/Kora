@@ -1,4 +1,4 @@
-// Types partagés par le moteur de FapFap (docs/regles/fapfap.md, V1.3).
+// Types partagés par le moteur de FapFap (règles, version 1.3).
 // Rien ici ne dépend du réseau ni d'une interface.
 
 import type { Suit } from "../../core/src/cards";

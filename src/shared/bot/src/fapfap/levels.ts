@@ -1,4 +1,4 @@
-// Les bots de FapFap, un par niveau du mode entraînement. Leur seule décision
+// Les bots de FapFap, un par niveau de difficulté. Leur seule décision
 // est la carte à jouer : les revendications se constatent seules à la
 // distribution, et le Kora se joue en ouvrant un pli avec un 3 (section 9).
 //
@@ -180,7 +180,8 @@ function sampleState(view: FapFapView, k: FapFapKnowledge, rng: Rng): FapFapStat
   };
 }
 
-// Gain du joueur à la fin d'une donne simulée, en mises : un Kora compte double.
+// Score du joueur à la fin d'une donne simulée : +1 s'il gagne, -1 s'il
+// perd, et un Kora compte double.
 function payoff(state: FapFapState, me: string): number {
   const result = state.result;
   if (result === null || result.outcome !== "win") return 0;

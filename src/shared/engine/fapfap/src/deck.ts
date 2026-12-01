@@ -1,5 +1,4 @@
-// Le paquet de FapFap, tiré du jeu commun de 54 cartes (docs/regles/fapfap.md,
-// section 2) : du 3 au 10 dans les quatre enseignes, sans le 10 de pique
+// Le paquet de FapFap, tiré du jeu commun de 54 cartes (règles, section 2) : du 3 au 10 dans les quatre enseignes, sans le 10 de pique
 // (A.1.1). Ni As, ni figures, ni 2, ni Jokers. 31 cartes au total.
 // À l'affichage, le cœur s'appelle Koubi et le carreau Zing ; le moteur garde
 // les noms techniques.
