@@ -104,6 +104,11 @@ export function difficultyFor(dayKey: DayKey): DailyDifficulty {
 
 // ---------- La graine et la donne ----------
 
+// Secret de développement, public, qui ne sert qu'en local tant que le
+// serveur ne fournit pas la graine. En production, le serveur lit le vrai
+// secret dans le réglage secret « seedSecret » de Devvit.
+export const DEV_SEED_SECRET = 'kora-dev-only';
+
 // La graine du jour. Le secret, gardé côté serveur, empêche de calculer à
 // l'avance les donnes des jours suivants ; sans lui, la graine ne dépend que
 // de la date. Le résultat est en hexadécimal, l'alphabet qu'attend createRng.
@@ -128,15 +133,23 @@ export type DailyDeal = {
 // ratés de suite n'arriveront jamais en pratique.
 const MAX_DEAL_ATTEMPTS = 32;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Qui ouvre le premier pli tourne d'un siège chaque jour : le joueur, puis
+// Ebo, puis Nana, et ainsi de suite. Deux jours de suite n'ont jamais le
+// même premier joueur.
+export function firstSeatIndex(dayKey: DayKey): number {
+  const dayNumber = Math.round(parseDayKey(dayKey).getTime() / DAY_MS);
+  return dayNumber % SEAT_IDS.length;
+}
+
 export function createDailyDeal(dayKey: DayKey, secret = ''): DailyDeal {
   const seed = dailySeed(dayKey, secret);
   const difficulty = difficultyFor(dayKey);
+  const rotation = firstSeatIndex(dayKey);
+  const players = [...SEAT_IDS.slice(rotation), ...SEAT_IDS.slice(0, rotation)];
   for (let attempt = 0; attempt < MAX_DEAL_ATTEMPTS; attempt++) {
     const dealSeed = `${seed}:deal:${attempt}`;
-    // Qui ouvre le premier pli change d'un jour à l'autre : parfois le
-    // joueur, parfois l'un des robots.
-    const rotation = createRng(`${dealSeed}:order`).nextInt(SEAT_IDS.length);
-    const players = [...SEAT_IDS.slice(rotation), ...SEAT_IDS.slice(0, rotation)];
     const state = fapfapEngine.createGame(DAILY_CONFIG, players, dealSeed);
     if (!fapfapEngine.isFinished(state)) {
       return { dayKey, seed, players, state, difficulty };
@@ -148,11 +161,20 @@ export function createDailyDeal(dayKey: DayKey, secret = ''): DailyDeal {
 // Les deux robots du jour. Chacun a son propre fil de hasard, tiré de la
 // graine : en rejouant les mêmes coups du joueur, le serveur retrouve
 // exactement les mêmes coups des robots.
+//
+// yieldToUi, côté client seulement : le robot difficile s'interrompt toutes
+// les quelques millisecondes pour laisser l'écran respirer. Ses coups restent
+// identiques, avec ou sans ces pauses.
 export function createDailyRobots(
   deal: DailyDeal,
+  yieldToUi?: () => Promise<void>,
 ): Readonly<Record<RobotId, Bot<FapFapView, FapFapAction>>> {
   const make = (id: RobotId, setup: RobotSetup) =>
-    createFapFapBot(setup.level, createRng(`${deal.seed}:${id}`), { samples: setup.samples });
+    createFapFapBot(
+      setup.level,
+      createRng(`${deal.seed}:${id}`),
+      yieldToUi === undefined ? { samples: setup.samples } : { samples: setup.samples, yieldToUi },
+    );
   return {
     [EBO_ID]: make(EBO_ID, deal.difficulty.ebo),
     [NANA_ID]: make(NANA_ID, deal.difficulty.nana),

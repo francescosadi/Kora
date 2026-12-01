@@ -130,9 +130,17 @@ export function createFapFapMediumBot(
 export interface FapFapHardOptions {
   // Donnes tirées pour chaque coup possible.
   readonly samples?: number;
+  // Ajout de Kora. Rend la main à l'interface pendant le calcul, qui peut
+  // dépasser la seconde à 120 donnes : l'écran ne se fige pas. Les donnes
+  // sont toutes tirées avant la première pause, si bien que le hasard
+  // consommé, et donc le coup choisi, restent les mêmes avec ou sans pauses.
+  readonly yieldToUi?: () => Promise<void>;
+  // Durée de calcul d'une tranche, en millisecondes, avant une pause.
+  readonly sliceMs?: number;
 }
 
 const HARD_SAMPLES = 60;
+const HARD_SLICE_MS = 12;
 
 // Une donne possible des cartes cachées, cohérente avec la table : chaque
 // joueur reçoit autant de cartes qu'il en tient, jamais d'un motif qu'il n'a
@@ -205,29 +213,43 @@ export function createFapFapHardBot(
   options: FapFapHardOptions = {},
 ): Bot<FapFapView, FapFapAction> {
   const samples = options.samples ?? HARD_SAMPLES;
+  const { yieldToUi } = options;
+  const sliceMs = options.sliceMs ?? HARD_SLICE_MS;
   return {
     level: "difficile",
-    chooseAction(view, legal) {
+    async chooseAction(view, legal) {
       const k = knowledgeFromView(view);
       const moves = playable(legal, k.hand);
       if (moves.length === 0) return noMoves();
-      if (moves.length === 1) return Promise.resolve(moves[0].action);
+      if (moves.length === 1) return moves[0].action;
       // Les mêmes donnes pour chaque coup : la comparaison n'est pas faussée
       // par le hasard du tirage.
-      const deals = Array.from({ length: samples }, () => sampleState(view, k, rng));
+      let sliceStart = Date.now();
+      const deals: FapFapState[] = [];
+      while (deals.length < samples) {
+        deals.push(sampleState(view, k, rng));
+        if (yieldToUi !== undefined && Date.now() - sliceStart >= sliceMs) {
+          await yieldToUi();
+          sliceStart = Date.now();
+        }
+      }
       let bestMove = moves[0];
       let bestScore = -Infinity;
       for (const move of moves) {
         let score = 0;
         for (const deal of deals) {
           score += payoff(playOut(fapfapEngine.applyAction(deal, view.me, move.action)), view.me);
+          if (yieldToUi !== undefined && Date.now() - sliceStart >= sliceMs) {
+            await yieldToUi();
+            sliceStart = Date.now();
+          }
         }
         if (score > bestScore) {
           bestScore = score;
           bestMove = move;
         }
       }
-      return Promise.resolve(bestMove.action);
+      return bestMove.action;
     },
   };
 }

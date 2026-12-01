@@ -38,6 +38,16 @@
   "forms": {
     "exampleForm": "/internal/form/example-submit"
   },
+  "settings": {
+    "global": {
+      "seedSecret": {
+        "type": "string",
+        "label": "Daily seed secret",
+        "helpText": "Keeps the deals of the coming days impossible to compute in advance.",
+        "isSecret": true
+      }
+    }
+  },
   "triggers": {
     "onAppInstall": "/internal/triggers/on-app-install"
   },

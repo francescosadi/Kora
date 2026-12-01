@@ -29,8 +29,11 @@ function addDays(dayKey: string, days: number): string {
 
 // Le joueur joue toujours sa carte jouable la plus faible ; les robots jouent
 // leur coup. Sert à vérifier qu'une partie complète se rejoue à l'identique.
-async function playThrough(deal: DailyDeal): Promise<FapFapState> {
-  const robots = createDailyRobots(deal);
+async function playThrough(
+  deal: DailyDeal,
+  yieldToUi?: () => Promise<void>,
+): Promise<FapFapState> {
+  const robots = createDailyRobots(deal, yieldToUi);
   let state = deal.state;
   for (let guard = 0; !fapfapEngine.isFinished(state) && guard < 40; guard++) {
     const current = state.turn === null ? undefined : state.seats[state.turn];
@@ -104,11 +107,15 @@ describe('la graine et la donne', () => {
     }
   });
 
-  it('fait ouvrir le premier pli tantôt par le joueur, tantôt par un robot', () => {
-    const openers = new Set(
-      Array.from({ length: 30 }, (_, i) => createDailyDeal(addDays('2026-01-01', i)).players[0]),
+  it('change chaque jour le joueur qui ouvre le premier pli', () => {
+    const openers = Array.from(
+      { length: 60 },
+      (_, i) => createDailyDeal(addDays('2026-01-01', i)).players[0],
     );
-    expect(openers).toEqual(new Set(SEAT_IDS));
+    for (let i = 1; i < openers.length; i++) {
+      expect(openers[i]).not.toBe(openers[i - 1]);
+    }
+    expect(new Set(openers)).toEqual(new Set(SEAT_IDS));
   });
 
   it('rejoue une partie complète à l’identique, robots compris', async () => {
@@ -119,6 +126,21 @@ describe('la graine et la donne', () => {
       expect(fapfapEngine.isFinished(first)).toBe(true);
       expect(second).toEqual(first);
     }
+  });
+
+  it('joue les mêmes coups quand le robot difficile s’interrompt pour l’écran', async () => {
+    let pauses = 0;
+    const yieldToUi = () => {
+      pauses++;
+      return Promise.resolve();
+    };
+    // Deux dimanches : robots difficiles à 120 donnes.
+    for (const day of ['2026-12-06', '2026-12-13']) {
+      const straight = await playThrough(createDailyDeal(day));
+      const sliced = await playThrough(createDailyDeal(day), yieldToUi);
+      expect(sliced).toEqual(straight);
+    }
+    expect(pauses).toBeGreaterThan(0);
   });
 });
 
