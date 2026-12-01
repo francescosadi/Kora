@@ -1,18 +1,9 @@
-import { exitExpandedMode } from '@devvit/web/client';
 import { ChevronLeft } from 'lucide-react';
-import type { MouseEvent } from 'react';
 import { parseDayKey, type DayKey, type Weekday } from '../../shared/week';
 import { useI18n } from '../i18n/context';
 import { formatDay } from '../i18n/core';
+import { leaveExpandedMode } from './expanded';
 import { LangToggle } from './LangToggle';
-
-function leaveExpandedMode(event: MouseEvent) {
-  try {
-    exitExpandedMode(event.nativeEvent);
-  } catch {
-    // Déjà dans le fil : rien à fermer.
-  }
-}
 
 // Le bandeau du haut : retour au post, nom, date et difficulté, langue, pli.
 export function Header({

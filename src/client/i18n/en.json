@@ -24,7 +24,87 @@
     "rule": "Win the last trick against Ebo and Nana.",
     "daily": "One deal a day. Same deal for everyone.",
     "today": "{{day}}: {{level}}",
-    "play": "Play today's deal"
+    "play": "Play today's deal",
+    "leaderboard": "Leaderboard"
+  },
+  "result": {
+    "points": "Points: {{count}}",
+    "howOthers": "How the others played",
+    "trick": "Trick {{number}}",
+    "likeYou": "{{percent}} % like you",
+    "likeYouLabel": "Trick {{number}}: {{percent}} % of {{players}} players played like you",
+    "othersPending": "The shares appear once your game is saved.",
+    "streak": "Days in a row",
+    "wins": "Wins",
+    "best": "Best streak",
+    "share": "Share in the comments",
+    "copied": "Copied. Paste it in the comments.",
+    "copyFailed": "Could not copy: select the text above.",
+    "showHands": "Show all hands",
+    "handsTitle": "Starting hands",
+    "close": "Close",
+    "leaderboard": "Leaderboard",
+    "nextDeal": "Next deal in {{countdown}}",
+    "nextDealAt": "{{time}} your time, midnight UTC"
+  },
+  "share": {
+    "label": "Text to share",
+    "won": {
+      "last_trick": "Won on the last trick",
+      "kora_start": "Won with an opening Kora",
+      "kora_end": "Won with a closing Kora",
+      "claim": "Won on the deal",
+      "reboxe": "Won on tied claims",
+      "cancelled": "Deal cancelled"
+    },
+    "lost": "Lost to {{name}}",
+    "noWinner": "Deal cancelled",
+    "streakOne": "1-day streak",
+    "streakMany": "{{count}}-day streak",
+    "marks": {
+      "won": "W",
+      "lost": "L",
+      "none": "-"
+    },
+    "markNames": {
+      "won": "won",
+      "lost": "lost",
+      "none": "not played"
+    },
+    "marksLabel": "Tricks: {{marks}}",
+    "invite": "Can you beat Ebo and Nana?"
+  },
+  "board": {
+    "title": "Leaderboard",
+    "back": "Back",
+    "tabsLabel": "Leaderboard views",
+    "tabs": {
+      "today": "Today",
+      "week": "This week",
+      "streaks": "Best streaks"
+    },
+    "pointOne": "1 pt",
+    "pointMany": "{{count}} pts",
+    "dayOne": "1 day",
+    "dayMany": "{{count}} days",
+    "you": "you",
+    "players": "Players ranked: {{count}}",
+    "empty": "Nobody is ranked here yet.",
+    "loading": "Loading the leaderboard",
+    "error": "The leaderboard could not be loaded. Check your connection.",
+    "notRanked": "Log in to Reddit to appear in the leaderboard."
+  },
+  "week": {
+    "title": "Your week",
+    "note": "Gentle on Monday, fearsome on Sunday.",
+    "status": {
+      "won": "won",
+      "lost": "lost",
+      "missed": "not played",
+      "today": "today, not played yet",
+      "upcoming": "to come"
+    },
+    "dayLabel": "{{day}}, {{level}}: {{status}}"
   },
   "table": {
     "back": "Back to the post",

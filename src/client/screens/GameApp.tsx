@@ -1,5 +1,6 @@
 // La vue étendue du post : charge la donne du jour auprès du serveur, puis
-// montre la table, ou directement le résultat si la partie est déjà jouée.
+// montre la table, ou directement l'écran Résultat si la partie est déjà
+// jouée. Le classement s'ouvre par-dessus, et son bouton retour y ramène.
 
 import { LoaderCircle, RotateCcw } from 'lucide-react';
 import {
@@ -16,12 +17,12 @@ import {
   type DailyDeal,
 } from '../../shared/daily';
 import { fetchToday, postFinish } from '../api';
-import { Header } from '../components/Header';
-import { ResultPanel } from '../components/ResultPanel';
 import { createDailyGame, type DailyGame } from '../game/dailyGame';
 import { createSubmitter, type Submitter } from '../game/submission';
 import { wait, yieldToUi } from '../game/timing';
 import { useI18n } from '../i18n/context';
+import { Leaderboard } from './Leaderboard';
+import { Result } from './Result';
 import { Table } from './Table';
 
 type Session = {
@@ -33,7 +34,11 @@ type Session = {
 type Screen =
   | { readonly kind: 'loading' }
   | { readonly kind: 'error' }
-  | { readonly kind: 'played'; readonly today: TodayResponse }
+  | {
+      readonly kind: 'played';
+      readonly today: TodayResponse;
+      readonly deal: DailyDeal;
+    }
   | { readonly kind: 'playing'; readonly session: Session };
 
 // Une partie, créée une seule fois par chargement : la donne vient de la
@@ -62,41 +67,49 @@ function Centered({ children }: { readonly children: ReactNode }) {
   );
 }
 
-function PlayedScreen({ today }: { readonly today: TodayResponse }) {
+function PlayedScreen({
+  today,
+  deal,
+  onLeaderboard,
+}: {
+  readonly today: TodayResponse;
+  readonly deal: DailyDeal;
+  readonly onLeaderboard: () => void;
+}) {
   const { t } = useI18n();
   const result = today.result;
   if (result === null) return null;
   return (
-    <div className="mx-auto flex h-full max-w-[480px] flex-col bg-night">
-      <Header dayKey={today.dayKey} tier={today.tier} />
-      <ResultPanel
-        outcome={{
-          won: result.won,
-          winnerId: result.winnerId,
-          reason: result.reason,
-          claim: null,
-          double: result.points === 2,
-        }}
-        submit={{
-          kind: 'done',
-          response: {
-            status: 'ok',
-            alreadyRecorded: true,
-            result,
-            sameAsYou: today.sameAsYou ?? [],
-            stats: today.stats,
-          },
-        }}
-        onRetry={() => undefined}
-        note={t('end.alreadyPlayed')}
-      />
-    </div>
+    <Result
+      deal={deal}
+      outcome={{
+        won: result.won,
+        winnerId: result.winnerId,
+        reason: result.reason,
+        claim: null,
+        double: result.points === 2,
+      }}
+      submit={{
+        kind: 'done',
+        response: {
+          status: 'ok',
+          alreadyRecorded: true,
+          result,
+          sameAsYou: today.sameAsYou ?? [],
+          stats: today.stats,
+        },
+      }}
+      onRetry={() => undefined}
+      onLeaderboard={onLeaderboard}
+      note={t('end.alreadyPlayed')}
+    />
   );
 }
 
 export function GameApp() {
   const { t, setLang } = useI18n();
   const [screen, setScreen] = useState<Screen>({ kind: 'loading' });
+  const [board, setBoard] = useState(false);
   // Un seul chargement à la fois, même si React lance l'effet deux fois.
   const loading = useRef(false);
 
@@ -112,7 +125,11 @@ export function GameApp() {
       setScreen(
         today.result === null
           ? { kind: 'playing', session: createSession(today) }
-          : { kind: 'played', today }
+          : {
+              kind: 'played',
+              today,
+              deal: createDailyDealFromSeed(today.dayKey, today.seed),
+            }
       );
     },
     [setLang]
@@ -126,6 +143,12 @@ export function GameApp() {
   }, [apply]);
 
   useEffect(load, [load]);
+
+  const openBoard = useCallback(() => setBoard(true), []);
+
+  // La table reste en mémoire pendant que le classement est ouvert : la
+  // partie et son envoi vivent dans la session, pas dans l'écran.
+  if (board) return <Leaderboard onBack={() => setBoard(false)} />;
 
   switch (screen.kind) {
     case 'loading':
@@ -161,13 +184,20 @@ export function GameApp() {
         </Centered>
       );
     case 'played':
-      return <PlayedScreen today={screen.today} />;
+      return (
+        <PlayedScreen
+          today={screen.today}
+          deal={screen.deal}
+          onLeaderboard={openBoard}
+        />
+      );
     case 'playing':
       return (
         <Table
           deal={screen.session.deal}
           game={screen.session.game}
           submitter={screen.session.submitter}
+          onLeaderboard={openBoard}
         />
       );
   }

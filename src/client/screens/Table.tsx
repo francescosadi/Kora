@@ -1,6 +1,7 @@
 // L'écran Table, d'après docs/maquettes/2-donne-du-jour.html : Ebo et Nana
 // en haut, le pli sur le tapis, la main du joueur en bas. À la fin de la
-// manche, la partie part au serveur, qui valide le résultat.
+// manche, la partie part au serveur, qui valide le résultat, et l'écran
+// Résultat prend la place de la table.
 
 import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -13,10 +14,10 @@ import type {
 import { CardBack, CardFace, SuitGlyph } from '../cards/Card';
 import { Header } from '../components/Header';
 import { useNames } from '../components/names';
-import { ResultPanel } from '../components/ResultPanel';
 import type { DailyGame } from '../game/dailyGame';
 import type { Submitter } from '../game/submission';
 import { useI18n } from '../i18n/context';
+import { Result } from './Result';
 import {
   controllingPlay,
   displayedTrick,
@@ -288,10 +289,12 @@ export function Table({
   deal,
   game,
   submitter,
+  onLeaderboard,
 }: {
   readonly deal: DailyDeal;
   readonly game: DailyGame;
   readonly submitter: Submitter;
+  readonly onLeaderboard: () => void;
 }) {
   const { t } = useI18n();
   const names = useNames();
@@ -340,6 +343,24 @@ export function Table({
     }
   };
 
+  if (finished && result !== null) {
+    return (
+      <Result
+        deal={deal}
+        outcome={{
+          won: result.outcome === 'win' && result.players.includes(PLAYER_ID),
+          winnerId: result.players[0] ?? null,
+          reason: result.reason,
+          claim: result.claim,
+          double: result.stakeMultiplier > 1,
+        }}
+        submit={submit}
+        onRetry={submitter.submit}
+        onLeaderboard={onLeaderboard}
+      />
+    );
+  }
+
   return (
     <div className="mx-auto flex h-full max-w-[480px] flex-col bg-night">
       <Header
@@ -362,40 +383,24 @@ export function Table({
         />
       </div>
       <Felt view={view} trick={trick} />
-      {finished && result !== null ? (
-        <ResultPanel
-          outcome={{
-            won: result.outcome === 'win' && result.players.includes(PLAYER_ID),
-            winnerId: result.players[0] ?? null,
-            reason: result.reason,
-            claim: result.claim,
-            double: result.stakeMultiplier > 1,
-          }}
-          submit={submit}
-          onRetry={submitter.submit}
-        />
-      ) : (
-        <>
-          <Status
-            view={view}
-            legalCardIds={legalCardIds}
-            thinking={thinking}
-            nudge={nudge}
-          />
-          <Hand
-            view={view}
-            legalCardIds={legalCardIds}
-            picked={picked}
-            onTap={onTap}
-          />
-          <div className="pt-3 text-center text-[12px] font-bold text-muted">
-            {t('table.tricksWon', { count: tricksWonBy(view, PLAYER_ID) })}
-          </div>
-          <div className="px-4 pt-1 pb-[18px] text-center text-[12px] font-bold text-muted">
-            {picked === null ? t('table.tapHint') : t('table.tapAgain')}
-          </div>
-        </>
-      )}
+      <Status
+        view={view}
+        legalCardIds={legalCardIds}
+        thinking={thinking}
+        nudge={nudge}
+      />
+      <Hand
+        view={view}
+        legalCardIds={legalCardIds}
+        picked={picked}
+        onTap={onTap}
+      />
+      <div className="pt-3 text-center text-[12px] font-bold text-muted">
+        {t('table.tricksWon', { count: tricksWonBy(view, PLAYER_ID) })}
+      </div>
+      <div className="px-4 pt-1 pb-[18px] text-center text-[12px] font-bold text-muted">
+        {picked === null ? t('table.tapHint') : t('table.tapAgain')}
+      </div>
     </div>
   );
 }

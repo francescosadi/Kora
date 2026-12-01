@@ -5,6 +5,7 @@ import type {
   ErrorCode,
   FinishResponse,
   Lang,
+  LeaderboardResponse,
   TodayResponse,
 } from '../shared/api';
 
@@ -60,6 +61,27 @@ function isFinishResponse(value: unknown): value is FinishResponse {
   );
 }
 
+function isBoard(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.top) &&
+    (value.me === null || isRecord(value.me)) &&
+    typeof value.total === 'number'
+  );
+}
+
+function isLeaderboardResponse(value: unknown): value is LeaderboardResponse {
+  return (
+    isRecord(value) &&
+    value.status === 'ok' &&
+    typeof value.dayKey === 'string' &&
+    isBoard(value.today) &&
+    isBoard(value.week) &&
+    isBoard(value.streaks) &&
+    Array.isArray(value.myWeek)
+  );
+}
+
 async function call<T>(
   path: string,
   guard: (value: unknown) => value is T,
@@ -109,6 +131,10 @@ export function postFinish(
   moves: readonly string[]
 ): Promise<ApiResult<FinishResponse>> {
   return call('/api/finish', isFinishResponse, postJson({ dayKey, moves }));
+}
+
+export function fetchLeaderboard(): Promise<ApiResult<LeaderboardResponse>> {
+  return call('/api/leaderboard', isLeaderboardResponse);
 }
 
 export async function postLang(lang: Lang): Promise<void> {

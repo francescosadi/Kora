@@ -24,7 +24,87 @@
     "rule": "Remporte le dernier pli contre Ebo et Nana.",
     "daily": "Une donne par jour. La même pour tout le monde.",
     "today": "{{day}} : {{level}}",
-    "play": "Jouer la donne du jour"
+    "play": "Jouer la donne du jour",
+    "leaderboard": "Classement"
+  },
+  "result": {
+    "points": "Points : {{count}}",
+    "howOthers": "Comment les autres ont joué",
+    "trick": "Pli {{number}}",
+    "likeYou": "{{percent}} % comme toi",
+    "likeYouLabel": "Pli {{number}} : {{percent}} % des {{players}} joueurs ont joué comme toi",
+    "othersPending": "Les pourcentages s'affichent une fois ta partie enregistrée.",
+    "streak": "Jours d'affilée",
+    "wins": "Victoires",
+    "best": "Meilleure série",
+    "share": "Partager en commentaire",
+    "copied": "Copié. Colle-le dans les commentaires.",
+    "copyFailed": "Copie impossible : sélectionne le texte ci-dessus.",
+    "showHands": "Voir toutes les mains",
+    "handsTitle": "Les mains de départ",
+    "close": "Fermer",
+    "leaderboard": "Classement",
+    "nextDeal": "Prochaine donne dans {{countdown}}",
+    "nextDealAt": "{{time}} chez toi, minuit UTC"
+  },
+  "share": {
+    "label": "Texte à partager",
+    "won": {
+      "last_trick": "Gagné au dernier pli",
+      "kora_start": "Gagné par un Kora de départ",
+      "kora_end": "Gagné par un Kora de fin",
+      "claim": "Gagné à la distribution",
+      "reboxe": "Gagné sur revendications à égalité",
+      "cancelled": "Donne annulée"
+    },
+    "lost": "Perdu contre {{name}}",
+    "noWinner": "Donne annulée",
+    "streakOne": "série de 1 jour",
+    "streakMany": "série de {{count}} jours",
+    "marks": {
+      "won": "G",
+      "lost": "P",
+      "none": "-"
+    },
+    "markNames": {
+      "won": "gagné",
+      "lost": "perdu",
+      "none": "pas joué"
+    },
+    "marksLabel": "Plis : {{marks}}",
+    "invite": "Sauras-tu battre Ebo et Nana ?"
+  },
+  "board": {
+    "title": "Classement",
+    "back": "Retour",
+    "tabsLabel": "Vues du classement",
+    "tabs": {
+      "today": "Aujourd'hui",
+      "week": "Cette semaine",
+      "streaks": "Meilleures séries"
+    },
+    "pointOne": "1 pt",
+    "pointMany": "{{count}} pts",
+    "dayOne": "1 jour",
+    "dayMany": "{{count}} jours",
+    "you": "toi",
+    "players": "Joueurs classés : {{count}}",
+    "empty": "Personne n'est encore classé ici.",
+    "loading": "Chargement du classement",
+    "error": "Le classement n'a pas pu être chargé. Vérifie ta connexion.",
+    "notRanked": "Connecte-toi à Reddit pour apparaître au classement."
+  },
+  "week": {
+    "title": "Ta semaine",
+    "note": "Tranquille le lundi, redoutable le dimanche.",
+    "status": {
+      "won": "gagné",
+      "lost": "perdu",
+      "missed": "pas joué",
+      "today": "aujourd'hui, pas encore joué",
+      "upcoming": "à venir"
+    },
+    "dayLabel": "{{day}}, {{level}} : {{status}}"
   },
   "table": {
     "back": "Retour au post",

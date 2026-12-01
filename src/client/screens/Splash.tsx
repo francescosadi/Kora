@@ -1,16 +1,16 @@
 // Le post dans le fil, d'après docs/maquettes/1-post-dans-le-fil.html : un
 // éventail de cartes, le nom, la règle en une phrase, la difficulté du jour
-// et le bouton qui ouvre la table.
+// et les boutons qui ouvrent la table et le classement.
 
 import { requestExpandedMode } from '@devvit/web/client';
-import { Play } from 'lucide-react';
-import { useEffect, type MouseEvent } from 'react';
+import { Play, Trophy } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { difficultyFor, parseDayKey, type DayKey } from '../../shared/week';
-import { fetchToday } from '../api';
 import { CardBack, CardFace } from '../cards/Card';
 import { LangToggle } from '../components/LangToggle';
 import { useI18n } from '../i18n/context';
 import { formatDay } from '../i18n/core';
+import { useSavedLang } from '../i18n/useSavedLang';
 
 const FAN_CARD = 58;
 
@@ -18,23 +18,14 @@ function openTable(event: MouseEvent) {
   requestExpandedMode(event.nativeEvent, 'game');
 }
 
-export function Splash({ dayKey }: { readonly dayKey: DayKey }) {
-  const { t, lang, setLang } = useI18n();
-  const day = formatDay(lang, parseDayKey(dayKey), { weekday: 'long' });
+function openLeaderboard(event: MouseEvent) {
+  requestExpandedMode(event.nativeEvent, 'leaderboard');
+}
 
-  // La langue enregistrée par le joueur, si le serveur en connaît une. Le
-  // post s'affiche tout de suite, sans attendre la réponse.
-  useEffect(() => {
-    let active = true;
-    void fetchToday().then((response) => {
-      if (active && response.ok && response.data.lang !== null) {
-        setLang(response.data.lang);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [setLang]);
+export function Splash({ dayKey }: { readonly dayKey: DayKey }) {
+  const { t, lang } = useI18n();
+  const day = formatDay(lang, parseDayKey(dayKey), { weekday: 'long' });
+  useSavedLang();
   const level = t(`difficulty.${difficultyFor(dayKey).tier}`);
 
   return (
@@ -88,6 +79,14 @@ export function Splash({ dayKey }: { readonly dayKey: DayKey }) {
           aria-hidden="true"
         />
         {t('splash.play')}
+      </button>
+      <button
+        type="button"
+        onClick={openLeaderboard}
+        className="relative mt-1 flex h-9 items-center gap-1.5 rounded-xl bg-panel px-4 text-[14px] font-extrabold text-cream shadow-[0_3px_0_var(--color-stone-lip)] active:translate-y-0.5 active:shadow-[0_1px_0_var(--color-stone-lip)]"
+      >
+        <Trophy size={15} strokeWidth={2.5} aria-hidden="true" />
+        {t('splash.leaderboard')}
       </button>
     </div>
   );
