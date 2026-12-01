@@ -1,0 +1,18 @@
+{
+  // Le moteur et les robots, copiés du kit FapFap de Flatta sans les modifier.
+  // Ils suivent les mêmes règles que le reste de src/shared, sauf
+  // noUncheckedIndexedAccess : écrits sans elle, ils lèveraient une centaine
+  // d'erreurs, et les réécrire les éloignerait de la version testée dans Flatta.
+  // Leurs déclarations sortent à côté de celles de src/shared, pour que les
+  // imports relatifs (./engine/...) se retrouvent tels quels.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["WebWorker", "ES2023"],
+    "noUncheckedIndexedAccess": false,
+    "outDir": "../dist/types/shared",
+    "tsBuildInfoFile": "../dist/types/kit/tsconfig.tsbuildinfo",
+    "rootDir": "../src/shared"
+  },
+  "include": ["../src/shared/engine/**/*", "../src/shared/bot/**/*"],
+  "exclude": []
+}

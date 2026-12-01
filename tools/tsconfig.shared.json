@@ -10,5 +10,10 @@
     "rootDir": "../src/shared"
   },
   "include": ["../src/shared/**/*"],
-  "exclude": []
+  "exclude": ["../src/shared/engine/**/*", "../src/shared/bot/**/*"],
+  "references": [
+    {
+      "path": "./tsconfig.kit.json"
+    }
+  ]
 }

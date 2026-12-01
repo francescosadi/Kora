@@ -4,11 +4,15 @@
     "outDir": "../dist/types/client",
     "tsBuildInfoFile": "../dist/types/client/tsconfig.tsbuildinfo",
     "customConditions": ["browser"],
+    "types": ["vite/client"],
     "rootDir": "../src/client"
   },
   "include": ["../src/client/**/*"],
   "exclude": [],
   "references": [
+    {
+      "path": "./tsconfig.kit.json"
+    },
     {
       "path": "./tsconfig.shared.json"
     }

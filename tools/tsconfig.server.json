@@ -12,6 +12,9 @@
   "exclude": [],
   "references": [
     {
+      "path": "./tsconfig.kit.json"
+    },
+    {
       "path": "./tsconfig.shared.json"
     }
   ]
