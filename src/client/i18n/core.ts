@@ -81,6 +81,10 @@ export function initialLang(language: string | undefined): Lang {
 // en-GB écrit « Saturday 28 Nov », comme la maquette.
 const LOCALES: Readonly<Record<Lang, string>> = { en: 'en-GB', fr: 'fr-FR' };
 
+export function localeOf(lang: Lang): string {
+  return LOCALES[lang];
+}
+
 // Une date du jour (en UTC) écrite dans la langue choisie.
 export function formatDay(
   lang: Lang,
