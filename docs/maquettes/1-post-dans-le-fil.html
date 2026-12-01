@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kora post in the Reddit feed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2B632}a:hover{color:#FFD36B}
+.ndop{background-color:#24245E;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 2px,transparent 2px 10px),repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 2px,transparent 2px 10px)}
+</style>
+</helmet>
+<div style="width: 390px; height: 440px; box-sizing: border-box; background: #0B1416; font-family: Nunito, sans-serif; color: #FFFFFF; display: flex; flex-direction: column; padding: 12px; gap: 8px">
+
+  <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #8BA2AD">
+    <span style="width: 24px; height: 24px; border-radius: 12px; background: #2BB5A0; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #0B1416; font-size: 11px">r/</span>
+    <span style="color: #D7DADC; font-weight: 800">r/KoraDaily</span><span>· 2 h</span>
+  </div>
+  <div style="font-size: 16px; font-weight: 800; color: #D7DADC">Kora, deal of Saturday 28 November</div>
+
+  <div style="flex-grow: 1; border-radius: 16px; overflow: hidden; background: #14100D; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; position: relative">
+    <div style="position: absolute; inset: 0; opacity: 0.35" class="ndop"></div>
+    <div style="position: relative; display: flex; align-items: flex-end; gap: 0; height: 92px">
+      <div class="ndop" style="width: 56px; height: 80px; border-radius: 8px; border: 2px solid #FFF8EC; transform: rotate(-14deg) translateY(6px)"></div>
+      <div style="width: 60px; height: 86px; border-radius: 8px; background: #FFF8EC; border: 2px solid #F2B632; margin-left: -18px; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 6px; box-sizing: border-box">
+        <span style="font-family: 'Lilita One', sans-serif; font-size: 20px; color: #D6402E; line-height: 1">3</span>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="#D6402E" style="align-self: center" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5 5 0 0 1 12 6a5 5 0 0 1 9.5 6C19 16.5 12 21 12 21z"></path></svg>
+      </div>
+      <div class="ndop" style="width: 56px; height: 80px; border-radius: 8px; border: 2px solid #FFF8EC; transform: rotate(14deg) translateY(6px); margin-left: -18px"></div>
+    </div>
+    <div style="position: relative; font-family: 'Lilita One', sans-serif; font-size: 40px; color: #FFE7B0; line-height: 1">Kora</div>
+    <div style="position: relative; font-size: 14px; font-weight: 800; color: #C9BDB2; text-align: center">Win the last trick against Ebo and Nana.<br>One deal a day. Same deal for everyone.</div>
+    <div style="position: relative; display: flex; gap: 8px; font-size: 12px; font-weight: 800">
+      <span style="padding: 4px 10px; border-radius: 10px; background: #E2553F; color: #FFFFFF">Saturday: hard</span>
+      <span style="padding: 4px 10px; border-radius: 10px; background: #241C16; color: #C9BDB2">[N] players today</span>
+    </div>
+    <a href="Table.dc.html" style="position: relative; height: 48px; padding: 0 28px; border-radius: 16px; background: #F2B632; box-shadow: 0 5px 0 #B37F12; color: #3A2604; font-weight: 900; font-size: 19px; display: flex; align-items: center; gap: 8px; text-decoration: none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="#3A2604" aria-hidden="true"><path d="M7 5l12 7-12 7z"></path></svg>
+      Play today's deal
+    </a>
+    <div style="position: relative; font-size: 12px; font-weight: 700; color: #9C8F84">Your streak: [N] days · Flair: Bafia</div>
+  </div>
+
+  <div style="display: flex; gap: 14px; font-size: 12px; font-weight: 800; color: #8BA2AD">
+    <span>[N] upvotes</span><span>[N] comments</span><span>Share</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":440}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

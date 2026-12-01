@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Result and sharing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2B632}a:hover{color:#FFD36B}
+button{font-family:Nunito,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #14100D; font-family: Nunito, sans-serif; color: #FFFFFF; display: flex; flex-direction: column; padding: 20px 18px; gap: 14px">
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 8px">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FFD36B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"></path></svg>
+    <div style="font-family: 'Lilita One', sans-serif; font-size: 34px; color: #FFE7B0; line-height: 1">You won the deal</div>
+    <div style="font-size: 14px; font-weight: 800; color: #C9BDB2">Last trick taken with the 8 of hearts</div>
+    <div style="margin-top: 4px; padding: 5px 12px; border-radius: 12px; background: #241C16; font-size: 13px; font-weight: 800">[N] % of players won today</div>
+  </div>
+
+  <div style="border-radius: 18px; background: #1E1813; border: 1px solid #3A2F26; padding: 14px; display: flex; flex-direction: column; gap: 9px">
+    <div style="font-size: 14px; font-weight: 900; color: #FFE7B0">How the others played</div>
+    <sc-for list="{{tricks}}" as="t" hint-placeholder-count="5">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 52px; font-size: 12px; font-weight: 800; color: #C9BDB2">Trick {{t.n}}</span>
+        <div style="flex-grow: 1; height: 12px; border-radius: 6px; background: #3A2F26; overflow: hidden">
+          <div style="{{t.bar}}"></div>
+        </div>
+        <span style="width: 92px; font-size: 12px; font-weight: 800; text-align: right">[N] % like you</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="border-radius: 18px; background: #1E1813; border: 1px solid #3A2F26; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 900">
+      <span style="color: #FFE7B0">Streak: [N] days</span>
+      <span style="color: #6FE0CB">Flair: Bafia</span>
+    </div>
+    <div style="height: 12px; border-radius: 6px; background: #3A2F26; overflow: hidden"><div style="width: 70%; height: 100%; background: #2BB5A0"></div></div>
+    <div style="font-size: 12px; font-weight: 700; color: #9C8F84">[N] more wins to reach Mbouda. The road goes from Loum to Kribi.</div>
+  </div>
+
+  <div style="border-radius: 14px; background: #0B0907; border: 1px dashed #5A4636; padding: 10px 12px; font-size: 13px; font-weight: 700; color: #C9BDB2; line-height: 1.5">
+    Kora, Saturday 28 Nov (hard)<br>Won on the last trick · streak [N]<br>Can you beat Ebo and Nana?
+  </div>
+
+  <div style="flex-grow: 1"></div>
+
+  <button type="button" style="height: 52px; border: 0; border-radius: 16px; background: #F2B632; box-shadow: 0 5px 0 #B37F12; color: #3A2604; font-size: 18px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3A2604" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>
+    Share in the comments
+  </button>
+  <div style="display: flex; gap: 10px">
+    <button type="button" style="flex: 1; height: 46px; border: 0; border-radius: 14px; background: #3B6FD8; box-shadow: 0 4px 0 #234A9C; color: #FFFFFF; font-size: 15px; font-weight: 900">Show a winning line</button>
+    <a href="Classement.dc.html" style="flex: 1; height: 46px; border-radius: 14px; background: #3A2F26; box-shadow: 0 4px 0 #120E0B; color: #FFFFFF; font-size: 15px; font-weight: 900; display: flex; align-items: center; justify-content: center; text-decoration: none">Leaderboard</a>
+  </div>
+  <div style="text-align: center; font-size: 12px; font-weight: 700; color: #9C8F84">Next deal in [HH:MM] · midnight UTC</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const widths = [82, 64, 41, 57, 23];
+    return {
+      tricks: widths.map((w, i) => ({
+        n: i + 1,
+        bar: 'width: ' + w + '%; height: 100%; background: ' + (i === 4 ? '#F2B632' : '#2BB5A0') + ';',
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>

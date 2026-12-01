@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leaderboard and streak</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2B632}a:hover{color:#FFD36B}
+button{font-family:Nunito,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #14100D; font-family: Nunito, sans-serif; color: #FFFFFF; display: flex; flex-direction: column">
+
+  <div style="height: 56px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: #0B0907; border-bottom: 1px solid #2A221C">
+    <a href="Resultat.dc.html" aria-label="Back to the result" style="width: 40px; height: 40px; border-radius: 12px; background: #E2553F; box-shadow: 0 4px 0 #9E3426; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <div style="font-family: 'Lilita One', sans-serif; font-size: 22px; color: #FFE7B0">Leaderboard</div>
+  </div>
+
+  <div style="padding: 14px 16px 0">
+    <div role="tablist" aria-label="Leaderboard views" style="display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: #1E1813">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+        <button type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+      <div style="{{r.rowStyle}}">
+        <span style="{{r.rankStyle}}">{{r.rank}}</span>
+        <span style="width: 32px; height: 32px; border-radius: 16px; background: #5A4636; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900">{{r.initial}}</span>
+        <div style="flex-grow: 1; min-width: 0">
+          <div style="font-size: 15px; font-weight: 900">{{r.name}}</div>
+          <div style="font-size: 12px; font-weight: 700; color: #9C8F84">Flair: {{r.flair}}</div>
+        </div>
+        <span style="font-size: 14px; font-weight: 900; color: #FFD36B">{{r.value}}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="margin: 0 16px 18px; border-radius: 18px; background: #1E1813; border: 1px solid #3A2F26; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+    <div style="font-size: 13px; font-weight: 900; color: #FFE7B0">Your week</div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{week}}" as="d" hint-placeholder-count="7">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+          <span style="{{d.dot}}"></span>
+          <span style="font-size: 11px; font-weight: 800; color: #C9BDB2">{{d.day}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="font-size: 12px; font-weight: 700; color: #9C8F84">Easy on Monday, toughest on Sunday.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'today' };
+  }
+  renderVals() {
+    const tabs = [
+      { id: 'today', label: 'Today' },
+      { id: 'streak', label: 'Streaks' },
+      { id: 'week', label: 'This week' },
+    ];
+    const names = [
+      ['u/[player 1]', 'Kribi'],
+      ['u/[player 2]', 'Yaoundé'],
+      ['u/[player 3]', 'Douala'],
+      ['u/[player 4]', 'Bafoussam'],
+      ['u/[player 5]', 'Dschang'],
+      ['u/[player 6]', 'Garoua'],
+      ['u/[player 7]', 'Mbouda'],
+      ['You', 'Bafia'],
+    ];
+    const value = this.state.tab === 'today' ? 'Won' : this.state.tab === 'streak' ? '[N] days' : '[N] / 7';
+    const medal = ['#FFD36B', '#D9D2CB', '#D9925B'];
+    const played = [true, true, false, true, true, true, false];
+    return {
+      tabs: tabs.map((t) => ({
+        label: t.label,
+        selected: this.state.tab === t.id ? 'true' : 'false',
+        pick: () => this.setState({ tab: t.id }),
+        style:
+          'flex: 1; height: 36px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 900; ' +
+          (this.state.tab === t.id ? 'background: #F2B632; color: #3A2604;' : 'background: transparent; color: #C9BDB2;'),
+      })),
+      rows: names.map((n, i) => {
+        const me = n[0] === 'You';
+        return {
+          rank: me ? '[N]' : String(i + 1),
+          name: n[0],
+          flair: n[1],
+          initial: me ? 'YO' : 'P' + (i + 1),
+          value,
+          rankStyle: "width: 34px; font-family: 'Lilita One', sans-serif; font-size: 18px; color: " + (medal[i] ?? '#9C8F84') + ';',
+          rowStyle:
+            'display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px; border-radius: 14px; ' +
+            (me ? 'background: #2A2116; border: 2px solid #F2B632;' : 'background: #241C16; border: 2px solid transparent;'),
+        };
+      }),
+      week: ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => ({
+        day: d,
+        dot:
+          'width: 26px; height: 26px; border-radius: 13px; ' +
+          (i === 6 ? 'border: 2px dashed #5A4636; box-sizing: border-box;' : played[i] ? 'background: #2BB5A0;' : 'background: #3A2F26;'),
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>
