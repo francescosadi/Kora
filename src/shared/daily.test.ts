@@ -31,7 +31,7 @@ function addDays(dayKey: string, days: number): string {
 // leur coup. Sert à vérifier qu'une partie complète se rejoue à l'identique.
 async function playThrough(
   deal: DailyDeal,
-  yieldToUi?: () => Promise<void>,
+  yieldToUi?: () => Promise<void>
 ): Promise<FapFapState> {
   const robots = createDailyRobots(deal, yieldToUi);
   let state = deal.state;
@@ -47,7 +47,7 @@ async function playThrough(
         : await (current.id === 'ebo' ? robots.ebo : robots.nana).chooseAction(
             fapfapEngine.viewFor(state, current.id),
             legal,
-            0,
+            0
           );
     state = fapfapEngine.applyAction(state, current.id, action);
   }
@@ -68,7 +68,9 @@ describe('la date du jour', () => {
 
   it('numérote la semaine du lundi (1) au dimanche (7)', () => {
     // Le 30 novembre 2026 est un lundi.
-    const week = Array.from({ length: 7 }, (_, i) => weekdayOf(addDays('2026-11-30', i)));
+    const week = Array.from({ length: 7 }, (_, i) =>
+      weekdayOf(addDays('2026-11-30', i))
+    );
     expect(week).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 });
@@ -83,7 +85,9 @@ describe('la graine et la donne', () => {
   });
 
   it('donne une donne différente pour chaque jour de l’année', () => {
-    const days = Array.from({ length: 366 }, (_, i) => addDays('2026-01-01', i));
+    const days = Array.from({ length: 366 }, (_, i) =>
+      addDays('2026-01-01', i)
+    );
     const seeds = new Set(days.map((day) => dailySeed(day)));
     const deals = new Set(days.map((day) => fingerprint(createDailyDeal(day))));
     expect(seeds.size).toBe(days.length);
@@ -93,7 +97,7 @@ describe('la graine et la donne', () => {
   it('change toutes les donnes quand le secret change', () => {
     expect(dailySeed('2026-12-01', 'a')).not.toBe(dailySeed('2026-12-01', 'b'));
     expect(fingerprint(createDailyDeal('2026-12-01', 'a'))).not.toBe(
-      fingerprint(createDailyDeal('2026-12-01', 'b')),
+      fingerprint(createDailyDeal('2026-12-01', 'b'))
     );
   });
 
@@ -101,7 +105,9 @@ describe('la graine et la donne', () => {
     for (let i = 0; i < 120; i++) {
       const deal = createDailyDeal(addDays('2026-01-01', i));
       expect([...deal.players].sort()).toEqual([...SEAT_IDS].sort());
-      expect(deal.state.seats.every((seat) => seat.hand.length === 5)).toBe(true);
+      expect(deal.state.seats.every((seat) => seat.hand.length === 5)).toBe(
+        true
+      );
       expect(fapfapEngine.isFinished(deal.state)).toBe(false);
       expect(deal.state.config.koraEnabled).toBe(true);
     }
@@ -110,7 +116,7 @@ describe('la graine et la donne', () => {
   it('change chaque jour le joueur qui ouvre le premier pli', () => {
     const openers = Array.from(
       { length: 60 },
-      (_, i) => createDailyDeal(addDays('2026-01-01', i)).players[0],
+      (_, i) => createDailyDeal(addDays('2026-01-01', i)).players[0]
     );
     for (let i = 1; i < openers.length; i++) {
       expect(openers[i]).not.toBe(openers[i - 1]);
@@ -146,7 +152,9 @@ describe('la graine et la donne', () => {
 
 describe('la difficulté', () => {
   it('va du lundi facile au dimanche redoutable', () => {
-    const levels = Array.from({ length: 7 }, (_, i) => difficultyFor(addDays('2026-11-30', i)));
+    const levels = Array.from({ length: 7 }, (_, i) =>
+      difficultyFor(addDays('2026-11-30', i))
+    );
     expect(levels.map((d) => d.tier)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(levels[0]?.ebo.level).toBe('facile');
     expect(levels[0]?.nana.level).toBe('facile');
@@ -160,11 +168,16 @@ describe('la difficulté', () => {
       const { ebo, nana } = difficultyFor(day);
       // Le niveau compte d'abord, puis la réflexion du niveau difficile.
       return [ebo, nana].reduce(
-        (sum, r) => sum + rank[r.level] * 1000 + (r.level === 'difficile' ? r.samples : 0),
-        0,
+        (sum, r) =>
+          sum +
+          rank[r.level] * 1000 +
+          (r.level === 'difficile' ? r.samples : 0),
+        0
       );
     };
-    const week = Array.from({ length: 7 }, (_, i) => strength(addDays('2026-11-30', i)));
+    const week = Array.from({ length: 7 }, (_, i) =>
+      strength(addDays('2026-11-30', i))
+    );
     for (let i = 1; i < week.length; i++) {
       expect(week[i]).toBeGreaterThan(week[i - 1] ?? Infinity);
     }
