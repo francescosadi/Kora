@@ -5,6 +5,7 @@ import { createPost } from '../core/post';
 
 export const menu = new Hono();
 
+// Menu des modérateurs : « Post today's Kora deal ».
 menu.post('/post-create', async (c) => {
   try {
     const post = await createPost();
@@ -19,24 +20,9 @@ menu.post('/post-create', async (c) => {
     console.error(`Error creating post: ${error}`);
     return c.json<UiResponse>(
       {
-        showToast: 'Failed to create post',
+        showToast: "Today's Kora deal could not be posted.",
       },
       400
     );
   }
-});
-
-menu.post('/example-form', async (c) => {
-  return c.json<UiResponse>(
-    {
-      showForm: {
-        name: 'exampleForm',
-        form: {
-          title: 'Example form',
-          fields: [{ name: 'message', label: 'Message', type: 'string' }],
-        },
-      },
-    },
-    200
-  );
 });

@@ -29,6 +29,17 @@ export function parseDayKey(dayKey: DayKey): Date {
   return date;
 }
 
+export function addDays(dayKey: DayKey, days: number): DayKey {
+  const date = parseDayKey(dayKey);
+  date.setUTCDate(date.getUTCDate() + days);
+  return utcDayKey(date);
+}
+
+// La semaine commence le lundi (UTC) : sa clé est la date de ce lundi.
+export function weekKeyOf(dayKey: DayKey): DayKey {
+  return addDays(dayKey, 1 - weekdayOf(dayKey));
+}
+
 // Jour de la semaine, du lundi (1) au dimanche (7).
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 

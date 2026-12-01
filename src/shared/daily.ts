@@ -82,7 +82,15 @@ export function firstSeatIndex(dayKey: DayKey): number {
 }
 
 export function createDailyDeal(dayKey: DayKey, secret = ''): DailyDeal {
-  const seed = dailySeed(dayKey, secret);
+  return createDailyDealFromSeed(dayKey, dailySeed(dayKey, secret));
+}
+
+// La donne à partir d'une graine déjà calculée : le client reçoit la graine
+// du serveur, sans jamais connaître le secret.
+export function createDailyDealFromSeed(
+  dayKey: DayKey,
+  seed: string
+): DailyDeal {
   const difficulty = difficultyFor(dayKey);
   const rotation = firstSeatIndex(dayKey);
   const players = [...SEAT_IDS.slice(rotation), ...SEAT_IDS.slice(0, rotation)];
