@@ -3,27 +3,37 @@
 // le texte à partager, les mains de départ et l'heure de la prochaine donne.
 // Il s'affiche à la fin de la partie, et à l'ouverture si elle est déjà jouée.
 
-import { context, navigateToPost, showToast } from '@devvit/web/client';
+import {
+  canRunAsUser,
+  context,
+  navigateToPost,
+  showLoginPrompt,
+  showToast,
+} from '@devvit/web/client';
 import {
   Flag,
+  LogIn,
   LoaderCircle,
+  MapPin,
   MessageCircle,
   RotateCcw,
   Trophy,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import type { ErrorCode, FinishResponse } from '../../shared/api';
 import { EBO_ID, NANA_ID, PLAYER_ID, type DailyDeal } from '../../shared/daily';
 import type {
   ClaimCategory,
   FapFapReason,
 } from '../../shared/engine/fapfap/src/index';
+import { flairFor } from '../../shared/flair';
+import { shareText, trickMarks, type TrickMark } from '../../shared/share';
+import { postComment } from '../api';
 import { CardFace } from '../cards/Card';
 import { Header } from '../components/Header';
 import { useNames } from '../components/names';
 import { formatCountdown, formatLocalTime, nextDealAt } from '../game/nextDeal';
-import { shareText, trickMarks, type TrickMark } from '../game/share';
 import type { SubmitState } from '../game/submission';
 import { useI18n } from '../i18n/context';
 import { localeOf, type MessageKey } from '../i18n/core';
@@ -46,6 +56,8 @@ const REJECTION: Readonly<Record<ErrorCode, MessageKey>> = {
   illegal_move: 'errors.rejected',
   incomplete_moves: 'errors.rejected',
   extra_moves: 'errors.rejected',
+  not_played: 'errors.not_played',
+  comment_failed: 'errors.comment_failed',
 };
 
 const PANEL =
@@ -236,12 +248,45 @@ function Stat({
 }) {
   return (
     <div className="flex flex-1 flex-col items-center gap-0.5">
-      <span className="font-title text-[24px] leading-none text-gold-light">
+      <span className="font-title text-[22px] leading-none text-gold-light">
         {value}
       </span>
       <span className="text-center text-[11px] font-extrabold text-soft">
         {label}
       </span>
+    </div>
+  );
+}
+
+// Le flair : la ville atteinte sur la route de Loum à Kribi, et la suivante.
+function FlairLine({ wins }: { readonly wins: number }) {
+  const { t } = useI18n();
+  const flair = flairFor(wins);
+  return (
+    <div className="flex flex-col gap-1.5 border-t border-felt-rim pt-2.5">
+      <div className="flex items-center gap-1.5 text-[14px] font-black text-turquoise">
+        <MapPin size={15} strokeWidth={2.6} aria-hidden="true" />
+        {t('result.flair', { city: flair.city })}
+      </div>
+      <div
+        className="h-2.5 overflow-hidden rounded-md bg-felt-rim"
+        aria-hidden="true"
+      >
+        <div
+          className="h-full bg-turquoise"
+          style={{ width: `${Math.round(flair.progress * 100)}%` }}
+        />
+      </div>
+      <p className="text-[12px] font-bold text-muted">
+        {flair.next === null
+          ? t('result.flairEnd')
+          : flair.next.remaining === 1
+            ? t('result.flairNextOne', { city: flair.next.city })
+            : t('result.flairNextMany', {
+                count: flair.next.remaining,
+                city: flair.next.city,
+              })}
+      </p>
     </div>
   );
 }
@@ -314,6 +359,7 @@ export function Result({
   submit,
   onRetry,
   onLeaderboard,
+  loggedIn,
   note,
 }: {
   readonly deal: DailyDeal;
@@ -321,6 +367,7 @@ export function Result({
   readonly submit: SubmitState;
   readonly onRetry: () => void;
   readonly onLeaderboard: () => void;
+  readonly loggedIn: boolean;
   readonly note?: string | undefined;
 }) {
   const { t, lang } = useI18n();
@@ -351,22 +398,47 @@ export function Result({
           streak: response.stats.streak,
         });
 
-  const onShare = async () => {
-    if (text === null) return;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      showToast(t('result.copyFailed'));
+  // Le partage : d'abord en commentaire au nom du joueur, s'il l'accepte.
+  // Si la permission est refusée ou si l'envoi échoue, le texte est copié et
+  // le post s'ouvre, pour le coller soi-même.
+  const onShare = async (event: MouseEvent) => {
+    if (!loggedIn) {
+      showLoginPrompt();
       return;
     }
-    showToast(t('result.copied'));
+    if (text === null) return;
+    let shared = false;
+    try {
+      if (await canRunAsUser(event.nativeEvent)) {
+        const answer = await postComment(deal.dayKey, lang);
+        if (answer.ok) {
+          shared = true;
+          showToast(
+            answer.data.alreadyPosted
+              ? t('result.alreadyPosted')
+              : t('result.posted')
+          );
+        }
+      }
+    } catch {
+      // Permission indisponible hors de Reddit : on copie.
+    }
+    if (!shared) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(t('result.copied'));
+      } catch {
+        showToast(t('result.copyFailed'));
+        return;
+      }
+    }
     // Les commentaires sont sous le post : on l'ouvre.
     const postId = context.postId;
     if (postId !== undefined) {
       try {
         navigateToPost(postId);
       } catch {
-        // Hors de Reddit (tests locaux) : le texte reste copié.
+        // Hors de Reddit (tests locaux) : rien à ouvrir.
       }
     }
   };
@@ -404,6 +476,16 @@ export function Result({
               </span>
             )}
           </div>
+          {response !== null && (
+            <div className="rounded-xl bg-panel px-3 py-1 text-[13px] font-extrabold">
+              {response.day.players <= 1
+                ? t('result.dayStatsFirst')
+                : t('result.dayStats', {
+                    percent: response.day.wonPercent,
+                    count: response.day.players,
+                  })}
+            </div>
+          )}
           {note !== undefined && (
             <p className="text-[12px] font-bold text-muted">{note}</p>
           )}
@@ -424,13 +506,19 @@ export function Result({
 
         {response !== null && text !== null && (
           <>
-            <section className={`${PANEL} flex-row`}>
-              <Stat value={response.stats.streak} label={t('result.streak')} />
-              <Stat value={response.stats.wins} label={t('result.wins')} />
-              <Stat
-                value={response.stats.bestStreak}
-                label={t('result.best')}
-              />
+            <section className={`${PANEL} gap-2.5`}>
+              <div className="flex">
+                <Stat
+                  value={response.stats.streak}
+                  label={t('result.streak')}
+                />
+                <Stat value={response.stats.wins} label={t('result.wins')} />
+                <Stat
+                  value={response.stats.bestStreak}
+                  label={t('result.best')}
+                />
+              </div>
+              <FlairLine wins={response.stats.wins} />
             </section>
 
             <section
@@ -452,12 +540,16 @@ export function Result({
 
         <button
           type="button"
-          onClick={() => void onShare()}
-          disabled={text === null}
+          onClick={(event) => void onShare(event)}
+          disabled={loggedIn && text === null}
           className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-saffron text-[18px] font-black text-on-saffron shadow-[0_5px_0_var(--color-saffron-lip)] active:translate-y-0.5 active:shadow-[0_3px_0_var(--color-saffron-lip)] disabled:opacity-50"
         >
-          <MessageCircle size={20} strokeWidth={2.6} aria-hidden="true" />
-          {t('result.share')}
+          {loggedIn ? (
+            <MessageCircle size={20} strokeWidth={2.6} aria-hidden="true" />
+          ) : (
+            <LogIn size={20} strokeWidth={2.6} aria-hidden="true" />
+          )}
+          {loggedIn ? t('result.share') : t('result.loginToShare')}
         </button>
         <div className="flex shrink-0 gap-2.5">
           <button

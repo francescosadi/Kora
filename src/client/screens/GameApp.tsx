@@ -26,6 +26,7 @@ import { Result } from './Result';
 import { Table } from './Table';
 
 type Session = {
+  readonly loggedIn: boolean;
   readonly deal: DailyDeal;
   readonly game: DailyGame;
   readonly submitter: Submitter;
@@ -56,7 +57,7 @@ function createSession(today: TodayResponse): Session {
         .map((move) => move.cardId)
     )
   );
-  return { deal, game, submitter };
+  return { loggedIn: today.loggedIn, deal, game, submitter };
 }
 
 function Centered({ children }: { readonly children: ReactNode }) {
@@ -97,10 +98,12 @@ function PlayedScreen({
           result,
           sameAsYou: today.sameAsYou ?? [],
           stats: today.stats,
+          day: today.day,
         },
       }}
       onRetry={() => undefined}
       onLeaderboard={onLeaderboard}
+      loggedIn={today.loggedIn}
       note={t('end.alreadyPlayed')}
     />
   );
@@ -198,6 +201,7 @@ export function GameApp() {
           game={screen.session.game}
           submitter={screen.session.submitter}
           onLeaderboard={openBoard}
+          loggedIn={screen.session.loggedIn}
         />
       );
   }

@@ -17,6 +17,7 @@ const done: FinishResponse = {
     tricks: [],
   },
   sameAsYou: [],
+  day: { players: 1, wins: 1, wonPercent: 100 },
   stats: { streak: 1, bestStreak: 1, wins: 1, played: 1 },
 };
 

@@ -16,6 +16,7 @@ import type {
   LeaderboardResponse,
   WeekDay,
 } from '../../shared/api';
+import { flairFor } from '../../shared/flair';
 import { parseDayKey } from '../../shared/week';
 import { fetchLeaderboard } from '../api';
 import { leaveExpandedMode } from '../components/expanded';
@@ -71,15 +72,20 @@ function Row({
       >
         {entry.username.charAt(0).toUpperCase()}
       </span>
-      <span className="min-w-0 grow truncate text-[15px] font-black">
-        u/{entry.username}
-        {me && (
-          <span className="font-extrabold text-gold-light">
-            {' '}
-            ({t('board.you')})
-          </span>
-        )}
-      </span>
+      <div className="min-w-0 grow">
+        <div className="truncate text-[15px] leading-tight font-black">
+          u/{entry.username}
+          {me && (
+            <span className="font-extrabold text-gold-light">
+              {' '}
+              ({t('board.you')})
+            </span>
+          )}
+        </div>
+        <div className="truncate text-[12px] font-bold text-muted">
+          {t('board.flair', { city: flairFor(entry.wins).city })}
+        </div>
+      </div>
       <span className="text-[14px] font-black whitespace-nowrap text-gold-light">
         {value}
       </span>

@@ -13,6 +13,8 @@ import type {
 } from '../../shared/engine/fapfap/src/index';
 import { CardBack, CardFace, SuitGlyph } from '../cards/Card';
 import { Header } from '../components/Header';
+import { HowToPlay } from '../components/HowToPlay';
+import { useHowTo } from '../components/howToSeen';
 import { useNames } from '../components/names';
 import type { DailyGame } from '../game/dailyGame';
 import type { Submitter } from '../game/submission';
@@ -290,11 +292,13 @@ export function Table({
   game,
   submitter,
   onLeaderboard,
+  loggedIn,
 }: {
   readonly deal: DailyDeal;
   readonly game: DailyGame;
   readonly submitter: Submitter;
   readonly onLeaderboard: () => void;
+  readonly loggedIn: boolean;
 }) {
   const { t } = useI18n();
   const names = useNames();
@@ -306,6 +310,8 @@ export function Table({
   const { view, legalCardIds, shownTrick, thinking } = snapshot;
   const [selected, setSelected] = useState<string | null>(null);
   const [nudge, setNudge] = useState<string | null>(null);
+  // Les règles s'ouvrent seules à la première visite.
+  const howTo = useHowTo(true);
 
   // start() n'agit qu'une fois, même si React lance l'effet deux fois.
   useEffect(() => game.start(), [game]);
@@ -357,16 +363,18 @@ export function Table({
         submit={submit}
         onRetry={submitter.submit}
         onLeaderboard={onLeaderboard}
+        loggedIn={loggedIn}
       />
     );
   }
 
   return (
-    <div className="mx-auto flex h-full max-w-[480px] flex-col bg-night">
+    <div className="relative mx-auto flex h-full max-w-[480px] flex-col bg-night">
       <Header
         dayKey={deal.dayKey}
         tier={deal.difficulty.tier}
         trickNumber={Math.min(trick?.number ?? 1, 5)}
+        onHowTo={howTo.show}
       />
       <div className="flex justify-between px-4 pt-3.5">
         <Opponent
@@ -401,6 +409,7 @@ export function Table({
       <div className="px-4 pt-1 pb-[18px] text-center text-[12px] font-bold text-muted">
         {picked === null ? t('table.tapHint') : t('table.tapAgain')}
       </div>
+      {howTo.open && <HowToPlay onClose={howTo.close} />}
     </div>
   );
 }

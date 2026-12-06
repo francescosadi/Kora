@@ -25,7 +25,15 @@
     "daily": "One deal a day. Same deal for everyone.",
     "today": "{{day}}: {{level}}",
     "play": "Play today's deal",
-    "leaderboard": "Leaderboard"
+    "leaderboard": "Leaderboard",
+    "playersOne": "1 player today",
+    "playersMany": "{{count}} players today",
+    "wonToday": "{{percent}} % won",
+    "firstToday": "Be the first to play today",
+    "streakOne": "1-day streak",
+    "streakMany": "{{count}}-day streak",
+    "flair": "Flair: {{city}}",
+    "howTo": "How to play"
   },
   "result": {
     "points": "Points: {{count}}",
@@ -45,34 +53,25 @@
     "close": "Close",
     "leaderboard": "Leaderboard",
     "nextDeal": "Next deal in {{countdown}}",
-    "nextDealAt": "{{time}} your time, midnight UTC"
+    "nextDealAt": "{{time}} your time, midnight UTC",
+    "dayStats": "{{percent}} % of the {{count}} players won today",
+    "dayStatsFirst": "You are the first player today",
+    "flair": "Flair: {{city}}",
+    "flairNextOne": "1 more win to reach {{city}}. The road goes from Loum to Kribi.",
+    "flairNextMany": "{{count}} more wins to reach {{city}}. The road goes from Loum to Kribi.",
+    "flairEnd": "You reached Kribi, the end of the road.",
+    "loginToShare": "Log in to share",
+    "posted": "Posted in the comments.",
+    "alreadyPosted": "You already shared today."
   },
   "share": {
     "label": "Text to share",
-    "won": {
-      "last_trick": "Won on the last trick",
-      "kora_start": "Won with an opening Kora",
-      "kora_end": "Won with a closing Kora",
-      "claim": "Won on the deal",
-      "reboxe": "Won on tied claims",
-      "cancelled": "Deal cancelled"
-    },
-    "lost": "Lost to {{name}}",
-    "noWinner": "Deal cancelled",
-    "streakOne": "1-day streak",
-    "streakMany": "{{count}}-day streak",
-    "marks": {
-      "won": "W",
-      "lost": "L",
-      "none": "-"
-    },
     "markNames": {
       "won": "won",
       "lost": "lost",
       "none": "not played"
     },
-    "marksLabel": "Tricks: {{marks}}",
-    "invite": "Can you beat Ebo and Nana?"
+    "marksLabel": "Tricks: {{marks}}"
   },
   "board": {
     "title": "Leaderboard",
@@ -92,7 +91,8 @@
     "empty": "Nobody is ranked here yet.",
     "loading": "Loading the leaderboard",
     "error": "The leaderboard could not be loaded. Check your connection.",
-    "notRanked": "Log in to Reddit to appear in the leaderboard."
+    "notRanked": "Log in to Reddit to appear in the leaderboard.",
+    "flair": "Flair: {{city}}"
   },
   "week": {
     "title": "Your week",
@@ -167,7 +167,9 @@
     "not_logged_in": "Log in to Reddit to rank your game and keep your streak.",
     "day_closed": "This deal is closed: the game can no longer be ranked.",
     "rejected": "The server could not validate this game.",
-    "server": "The server ran into a problem."
+    "server": "The server ran into a problem.",
+    "not_played": "Play the deal of the day before sharing.",
+    "comment_failed": "Reddit could not post the comment. The text is copied instead."
   },
   "cards": {
     "label": "{{rank}} of {{suit}}",
@@ -178,5 +180,20 @@
       "diamonds": "Zing",
       "clubs": "clubs"
     }
+  },
+  "howTo": {
+    "open": "How to play",
+    "title": "How to play",
+    "intro": "You play against Ebo and Nana. Everyone gets five cards, and the deal is played over five tricks.",
+    "followTitle": "Follow the suit led",
+    "followBody": "The first card of a trick sets the suit led. If you hold that suit, you must play it. If not, play any card.",
+    "controlTitle": "The highest card takes the trick",
+    "controlBody": "The highest card of the suit led takes the trick and gives control: you lead the next trick. Cards rank from 3 (lowest) to 10 (highest), and a card of another suit never takes the trick.",
+    "lastTitle": "Only the fifth trick counts",
+    "lastBody": "Whoever takes the fifth trick wins the deal. Taking the first four is only a way to keep control.",
+    "koraTitle": "The Kora: a 3 that wins double",
+    "koraBody": "When you lead the first trick, or the fifth after taking the fourth, lead the 3 of a suit that nobody else holds: you win the deal on the spot, and it counts double.",
+    "close": "Got it",
+    "closeLabel": "Close the rules"
   }
 }

@@ -25,7 +25,15 @@
     "daily": "Une donne par jour. La même pour tout le monde.",
     "today": "{{day}} : {{level}}",
     "play": "Jouer la donne du jour",
-    "leaderboard": "Classement"
+    "leaderboard": "Classement",
+    "playersOne": "1 joueur aujourd'hui",
+    "playersMany": "{{count}} joueurs aujourd'hui",
+    "wonToday": "{{percent}} % ont gagné",
+    "firstToday": "Sois le premier à jouer aujourd'hui",
+    "streakOne": "série de 1 jour",
+    "streakMany": "série de {{count}} jours",
+    "flair": "Flair : {{city}}",
+    "howTo": "Comment jouer"
   },
   "result": {
     "points": "Points : {{count}}",
@@ -45,34 +53,25 @@
     "close": "Fermer",
     "leaderboard": "Classement",
     "nextDeal": "Prochaine donne dans {{countdown}}",
-    "nextDealAt": "{{time}} chez toi, minuit UTC"
+    "nextDealAt": "{{time}} chez toi, minuit UTC",
+    "dayStats": "{{percent}} % des {{count}} joueurs ont gagné aujourd'hui",
+    "dayStatsFirst": "Tu es le premier joueur du jour",
+    "flair": "Flair : {{city}}",
+    "flairNextOne": "Encore 1 victoire pour atteindre {{city}}. La route va de Loum à Kribi.",
+    "flairNextMany": "Encore {{count}} victoires pour atteindre {{city}}. La route va de Loum à Kribi.",
+    "flairEnd": "Tu es arrivé à Kribi, au bout de la route.",
+    "loginToShare": "Connecte-toi pour partager",
+    "posted": "Publié dans les commentaires.",
+    "alreadyPosted": "Tu as déjà partagé aujourd'hui."
   },
   "share": {
     "label": "Texte à partager",
-    "won": {
-      "last_trick": "Gagné au dernier pli",
-      "kora_start": "Gagné par un Kora de départ",
-      "kora_end": "Gagné par un Kora de fin",
-      "claim": "Gagné à la distribution",
-      "reboxe": "Gagné sur revendications à égalité",
-      "cancelled": "Donne annulée"
-    },
-    "lost": "Perdu contre {{name}}",
-    "noWinner": "Donne annulée",
-    "streakOne": "série de 1 jour",
-    "streakMany": "série de {{count}} jours",
-    "marks": {
-      "won": "G",
-      "lost": "P",
-      "none": "-"
-    },
     "markNames": {
       "won": "gagné",
       "lost": "perdu",
       "none": "pas joué"
     },
-    "marksLabel": "Plis : {{marks}}",
-    "invite": "Sauras-tu battre Ebo et Nana ?"
+    "marksLabel": "Plis : {{marks}}"
   },
   "board": {
     "title": "Classement",
@@ -92,7 +91,8 @@
     "empty": "Personne n'est encore classé ici.",
     "loading": "Chargement du classement",
     "error": "Le classement n'a pas pu être chargé. Vérifie ta connexion.",
-    "notRanked": "Connecte-toi à Reddit pour apparaître au classement."
+    "notRanked": "Connecte-toi à Reddit pour apparaître au classement.",
+    "flair": "Flair : {{city}}"
   },
   "week": {
     "title": "Ta semaine",
@@ -167,7 +167,9 @@
     "not_logged_in": "Connecte-toi à Reddit pour classer ta partie et garder ta série.",
     "day_closed": "Cette donne est close : la partie ne peut plus être classée.",
     "rejected": "Le serveur n'a pas pu valider cette partie.",
-    "server": "Le serveur a rencontré un problème."
+    "server": "Le serveur a rencontré un problème.",
+    "not_played": "Joue la donne du jour avant de partager.",
+    "comment_failed": "Reddit n'a pas pu publier le commentaire. Le texte est copié à la place."
   },
   "cards": {
     "label": "{{rank}} de {{suit}}",
@@ -178,5 +180,20 @@
       "diamonds": "Zing",
       "clubs": "trèfle"
     }
+  },
+  "howTo": {
+    "open": "Comment jouer",
+    "title": "Comment jouer",
+    "intro": "Tu joues contre Ebo et Nana. Chacun reçoit cinq cartes, et la donne se joue en cinq plis.",
+    "followTitle": "Fournis le motif demandé",
+    "followBody": "La première carte d'un pli donne le motif demandé. Si tu as ce motif, tu dois en jouer. Sinon, joue la carte de ton choix.",
+    "controlTitle": "La plus forte carte prend le pli",
+    "controlBody": "La plus forte carte du motif demandé prend le pli et donne le contrôle : tu ouvres le pli suivant. Les cartes vont du 3, la plus faible, au 10, la plus forte, et une carte d'un autre motif ne prend jamais le pli.",
+    "lastTitle": "Seul le cinquième pli compte",
+    "lastBody": "Celui qui remporte le cinquième pli gagne la donne. Prendre les quatre premiers sert seulement à garder le contrôle.",
+    "koraTitle": "Le Kora : un 3 qui gagne double",
+    "koraBody": "Quand tu ouvres le premier pli, ou le cinquième après avoir pris le quatrième, joue le 3 d'un motif que personne d'autre n'a en main : tu gagnes la donne sur-le-champ, et elle compte double.",
+    "close": "J'ai compris",
+    "closeLabel": "Fermer les règles"
   }
 }

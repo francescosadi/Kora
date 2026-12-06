@@ -2,6 +2,7 @@
 // d'être utilisée, et une coupure réseau se distingue d'un refus du serveur.
 
 import type {
+  CommentResponse,
   ErrorCode,
   FinishResponse,
   Lang,
@@ -27,6 +28,8 @@ const ERROR_CODES: readonly ErrorCode[] = [
   'illegal_move',
   'incomplete_moves',
   'extra_moves',
+  'not_played',
+  'comment_failed',
   'server_error',
 ];
 
@@ -47,7 +50,8 @@ function isTodayResponse(value: unknown): value is TodayResponse {
     typeof value.tier === 'number' &&
     typeof value.loggedIn === 'boolean' &&
     (value.result === null || isRecord(value.result)) &&
-    isRecord(value.stats)
+    isRecord(value.stats) &&
+    isRecord(value.day)
   );
 }
 
@@ -57,8 +61,24 @@ function isFinishResponse(value: unknown): value is FinishResponse {
     value.status === 'ok' &&
     typeof value.alreadyRecorded === 'boolean' &&
     isRecord(value.result) &&
-    isRecord(value.stats)
+    isRecord(value.stats) &&
+    isRecord(value.day)
   );
+}
+
+function isCommentResponse(value: unknown): value is CommentResponse {
+  return (
+    isRecord(value) &&
+    value.status === 'ok' &&
+    typeof value.alreadyPosted === 'boolean'
+  );
+}
+
+export function postComment(
+  dayKey: string,
+  lang: Lang
+): Promise<ApiResult<CommentResponse>> {
+  return call('/api/comment', isCommentResponse, postJson({ dayKey, lang }));
 }
 
 function isBoard(value: unknown): boolean {
