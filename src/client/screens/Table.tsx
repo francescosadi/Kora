@@ -23,73 +23,198 @@ import { Result } from './Result';
 import {
   controllingPlay,
   displayedTrick,
+  pileOf,
   sortHand,
-  trickSlots,
-  tricksPlayed,
   tricksWonBy,
+  type Pile,
 } from './tableModel';
 
 const HAND_CARD = 66;
-const TRICK_CARD = 64;
-const BACK_CARD = 26;
+const BACK_CARD = 12;
 
-function Opponent({
+// Les piles : chaque carte jouée reste devant son joueur. Chaque pli pose sa
+// carte sur la précédente, décalée vers le bas à droite ; des plis d'avant ne
+// dépasse que le coin du haut, avec le chiffre et l'enseigne.
+const PILE_CARD = 52;
+const PILE_HEIGHT = PILE_CARD * 1.4;
+const PILE_DX = 25;
+const PILE_DY = 35;
+const PILE_MAX = 5;
+const PILE_BOX_WIDTH = PILE_CARD + (PILE_MAX - 1) * PILE_DX;
+const PILE_BOX_HEIGHT = PILE_HEIGHT + (PILE_MAX - 1) * PILE_DY;
+
+function PileView({
+  pile,
+  holds,
+  name,
+}: {
+  readonly pile: Pile;
+  readonly holds: boolean;
+  readonly name: string;
+}) {
+  const { t } = useI18n();
+  const names = useNames();
+  const last = pile.cards.length - 1;
+  return (
+    <div
+      className="relative shrink-0"
+      style={{ width: PILE_BOX_WIDTH, height: PILE_BOX_HEIGHT }}
+    >
+      {pile.cards.map((card, i) => (
+        <div
+          key={card.id}
+          role="img"
+          aria-label={names.card(card)}
+          className={`absolute rounded-[6px] shadow-[0_3px_8px_rgba(0,0,0,0.35)] ${
+            i === last && pile.topIsCurrent && holds
+              ? 'ring-3 ring-saffron'
+              : ''
+          }`}
+          style={{ left: i * PILE_DX, top: i * PILE_DY }}
+        >
+          <CardFace card={card} width={PILE_CARD} className="block" />
+        </div>
+      ))}
+      {pile.waiting && pile.cards.length < PILE_MAX && (
+        <div
+          role="img"
+          aria-label={t('table.slot', { name })}
+          className="absolute rounded-[7px] border-2 border-dashed border-white/55"
+          style={{
+            left: pile.cards.length * PILE_DX,
+            top: pile.cards.length * PILE_DY,
+            width: PILE_CARD,
+            height: PILE_HEIGHT,
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function SeatLabel({
   view,
   id,
   avatarClass,
   thinking,
+  stacked,
 }: {
   readonly view: FapFapView;
   readonly id: string;
   readonly avatarClass: string;
   readonly thinking: boolean;
+  readonly stacked?: boolean;
 }) {
   const { t } = useI18n();
   const names = useNames();
   const seat = view.seats.find((s) => s.id === id);
   const count = seat?.handCount ?? 0;
   const name = names.player(id);
+  const robot = id !== PLAYER_ID;
   return (
-    <div className="flex w-[150px] flex-col items-center gap-1.5">
-      <div className="flex items-center gap-2">
-        <span
-          className={`flex size-9 items-center justify-center rounded-full font-title text-[18px] ${avatarClass} ${
-            thinking ? 'ring-3 ring-saffron motion-safe:animate-pulse' : ''
-          }`}
-          aria-hidden="true"
+    <div
+      className={
+        stacked === true
+          ? 'flex flex-col items-end gap-1 text-right'
+          : 'flex h-8 items-center gap-1.5'
+      }
+    >
+      <span
+        className={`flex size-7 shrink-0 items-center justify-center rounded-full font-title text-[15px] ${avatarClass} ${
+          thinking ? 'ring-3 ring-saffron motion-safe:animate-pulse' : ''
+        }`}
+        aria-hidden="true"
+      >
+        {name.charAt(0)}
+      </span>
+      <div className="leading-tight whitespace-nowrap">
+        <div
+          className={`text-[13px] font-black ${robot ? '' : 'text-gold-light'}`}
         >
-          {name.charAt(0)}
-        </span>
-        <div>
-          <div className="text-[15px] font-black">{name}</div>
-          <div className="text-[12px] font-bold text-muted">
-            {t('table.tricksWon', { count: tricksWonBy(view, id) })}
-          </div>
+          {name}
+        </div>
+        <div className="text-[11px] font-bold text-felt-ink">
+          {t('table.tricksWon', { count: tricksWonBy(view, id) })}
         </div>
       </div>
-      <div
-        className="flex h-[37px]"
-        role="img"
-        aria-label={t('table.cardsLeft', { name, count })}
-      >
-        {Array.from({ length: count }, (_, i) => (
-          <CardBack
-            key={i}
-            width={BACK_CARD}
-            className={i > 0 ? '-ml-3' : undefined}
-          />
-        ))}
-      </div>
+      {robot && (
+        <div
+          className="ml-1 flex"
+          role="img"
+          aria-label={t('table.cardsLeft', { name, count })}
+        >
+          {Array.from({ length: count }, (_, i) => (
+            <CardBack
+              key={i}
+              width={BACK_CARD}
+              className={i > 0 ? '-ml-1.5' : undefined}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-function Felt({
+function Seat({
   view,
   trick,
+  holder,
+  id,
+  avatarClass,
+  thinking,
 }: {
   readonly view: FapFapView;
   readonly trick: Trick | null;
+  readonly holder: string | null;
+  readonly id: string;
+  readonly avatarClass: string;
+  readonly thinking: boolean;
+}) {
+  const names = useNames();
+  const label = (
+    <SeatLabel
+      view={view}
+      id={id}
+      avatarClass={avatarClass}
+      thinking={thinking}
+      stacked={id === PLAYER_ID}
+    />
+  );
+  const pile = (
+    <PileView
+      pile={pileOf(view, trick, id)}
+      holds={holder === id}
+      name={names.player(id)}
+    />
+  );
+  // Le joueur a son nom à gauche de sa pile : la hauteur reste pour sa main.
+  if (id === PLAYER_ID) {
+    return (
+      <div className="relative">
+        <div className="absolute top-0 right-full mr-2.5">{label}</div>
+        {pile}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      {label}
+      {pile}
+    </div>
+  );
+}
+
+// Le tapis : Ebo en haut à gauche, Nana en haut à droite, le joueur en bas
+// au centre ; le motif demandé et le contrôle au milieu.
+function Felt({
+  view,
+  trick,
+  thinking,
+}: {
+  readonly view: FapFapView;
+  readonly trick: Trick | null;
+  readonly thinking: string | null;
 }) {
   const { t } = useI18n();
   const names = useNames();
@@ -121,66 +246,50 @@ function Felt({
   }
 
   return (
-    <section className="felt relative mx-3 mt-3.5 flex h-[min(330px,40vh)] min-h-[250px] flex-col items-center justify-center gap-3.5 rounded-[28px] border-3 border-felt-rim">
-      <div className="absolute top-3 left-3.5 flex items-center gap-1.5 text-[12px] font-extrabold text-felt-ink">
-        <CardBack width={18} />
-        {t('table.tricksPlayed', { count: tricksPlayed(view) })}
+    <section className="felt mx-3 mt-2 flex shrink-0 flex-col rounded-[28px] border-3 border-felt-rim px-2.5 pt-2 pb-2.5">
+      <div className="flex justify-between">
+        <Seat
+          view={view}
+          trick={trick}
+          holder={holder}
+          id={EBO_ID}
+          avatarClass="bg-royal"
+          thinking={thinking === EBO_ID}
+        />
+        <Seat
+          view={view}
+          trick={trick}
+          holder={holder}
+          id={NANA_ID}
+          avatarClass="bg-coral"
+          thinking={thinking === NANA_ID}
+        />
       </div>
-      <div className="flex items-center gap-1.5 rounded-xl bg-black/35 px-3 py-1 text-[13px] font-extrabold">
-        {led === null ? (
-          t('table.noSuitLed')
-        ) : (
-          <>
-            {t('table.suitLed')}
-            <SuitGlyph suit={led} size={16} color="#FFFFFF" />
-            {names.suit(led)}
-          </>
-        )}
-      </div>
-      {trick !== null && (
-        <div className="flex items-end gap-4">
-          {trickSlots(view, trick).map(({ playerId, play }) => {
-            const name = names.player(playerId);
-            return (
-              <div
-                key={playerId}
-                className="flex flex-col items-center gap-1.5"
-              >
-                {play === undefined ? (
-                  <div
-                    className="h-[90px] w-16 rounded-[9px] border-2 border-dashed border-white/45"
-                    role="img"
-                    aria-label={t('table.slot', { name })}
-                  />
-                ) : (
-                  <div
-                    role="img"
-                    aria-label={names.card(play.card)}
-                    className={`rounded-[7px] shadow-[0_4px_10px_rgba(0,0,0,0.35)] ${
-                      playerId === holder ? 'ring-3 ring-saffron' : ''
-                    }`}
-                  >
-                    <CardFace
-                      card={play.card}
-                      width={TRICK_CARD}
-                      className="block"
-                    />
-                  </div>
-                )}
-                <span
-                  className={`text-[12px] font-extrabold ${
-                    playerId === PLAYER_ID ? 'text-gold-light' : 'text-felt-ink'
-                  }`}
-                >
-                  {name}
-                </span>
-              </div>
-            );
-          })}
+      <div className="flex flex-col items-center gap-1 py-1.5">
+        <div className="flex items-center gap-1.5 rounded-xl bg-black/35 px-3 py-1 text-[13px] font-extrabold">
+          {led === null ? (
+            t('table.noSuitLed')
+          ) : (
+            <>
+              {t('table.suitLed')}
+              <SuitGlyph suit={led} size={16} color="#FFFFFF" />
+              {names.suit(led)}
+            </>
+          )}
         </div>
-      )}
-      <div className="min-h-5 px-4 text-center text-[13px] font-extrabold text-gold-light">
-        {caption}
+        <div className="min-h-5 px-2 text-center text-[13px] font-extrabold text-gold-light">
+          {caption}
+        </div>
+      </div>
+      <div className="flex justify-center">
+        <Seat
+          view={view}
+          trick={trick}
+          holder={holder}
+          id={PLAYER_ID}
+          avatarClass="bg-saffron text-on-saffron"
+          thinking={false}
+        />
       </div>
     </section>
   );
@@ -210,7 +319,7 @@ function Status({
           ? t('table.followHint', { suit: names.suit(led) })
           : t('table.freeHint', { suit: names.suit(led) });
     return (
-      <div className="px-4 pt-3.5 text-center" aria-live="polite">
+      <div className="px-4 pt-2.5 text-center" aria-live="polite">
         <div className="text-[16px] font-black">{t('table.yourTurn')}</div>
         <div
           className={`text-[13px] font-bold ${nudge === null ? 'text-soft' : 'text-coral'}`}
@@ -223,7 +332,7 @@ function Status({
   if (thinking !== null) {
     return (
       <div
-        className="flex items-center justify-center gap-2 px-4 pt-3.5 text-[15px] font-extrabold text-soft"
+        className="flex items-center justify-center gap-2 px-4 pt-2.5 text-[15px] font-extrabold text-soft"
         aria-live="polite"
       >
         <LoaderCircle
@@ -236,7 +345,7 @@ function Status({
     );
   }
   return (
-    <div className="px-4 pt-3.5 text-center text-[15px] font-extrabold text-soft">
+    <div className="px-4 pt-2.5 text-center text-[15px] font-extrabold text-soft">
       {view.phase === 'finished' ? '' : t('table.waiting')}
     </div>
   );
@@ -257,7 +366,7 @@ function Hand({
   const myTurn = legalCardIds.length > 0;
   const hand = sortHand(view.seats.find((s) => s.id === PLAYER_ID)?.hand ?? []);
   return (
-    <div className="flex grow items-center justify-center gap-1 px-4 pt-6">
+    <div className="flex grow items-center justify-center gap-1 px-4 pt-4">
       {hand.map((card) => {
         const playable = legalCardIds.includes(card.id);
         const isPicked = picked === card.id;
@@ -376,21 +485,7 @@ export function Table({
         trickNumber={Math.min(trick?.number ?? 1, 5)}
         onHowTo={howTo.show}
       />
-      <div className="flex justify-between px-4 pt-3.5">
-        <Opponent
-          view={view}
-          id={EBO_ID}
-          avatarClass="bg-royal"
-          thinking={thinking === EBO_ID}
-        />
-        <Opponent
-          view={view}
-          id={NANA_ID}
-          avatarClass="bg-coral"
-          thinking={thinking === NANA_ID}
-        />
-      </div>
-      <Felt view={view} trick={trick} />
+      <Felt view={view} trick={trick} thinking={thinking} />
       <Status
         view={view}
         legalCardIds={legalCardIds}
@@ -403,11 +498,12 @@ export function Table({
         picked={picked}
         onTap={onTap}
       />
-      <div className="pt-3 text-center text-[12px] font-bold text-muted">
-        {t('table.tricksWon', { count: tricksWonBy(view, PLAYER_ID) })}
-      </div>
-      <div className="px-4 pt-1 pb-[18px] text-center text-[12px] font-bold text-muted">
-        {picked === null ? t('table.tapHint') : t('table.tapAgain')}
+      <div className="px-4 pt-1 pb-3 text-center text-[12px] font-bold text-muted">
+        {view.phase === 'finished'
+          ? ''
+          : picked === null
+            ? t('table.tapHint')
+            : t('table.tapAgain')}
       </div>
       {howTo.open && <HowToPlay onClose={howTo.close} />}
     </div>

@@ -58,6 +58,40 @@ export function controllingPlay(trick: Trick): TrickPlay | null {
     );
 }
 
+// La pile d'un joueur : toutes les cartes qu'il a jouées, dans l'ordre des
+// plis, jusqu'au pli affiché. Les plis d'après (déjà ouverts par le moteur
+// pendant que le pli fermé reste à l'écran) ne sont pas encore montrés.
+export type Pile = {
+  readonly cards: readonly FapFapCard[];
+  // La carte du dessus appartient au pli affiché.
+  readonly topIsCurrent: boolean;
+  // Le pli affiché attend encore la carte de ce joueur.
+  readonly waiting: boolean;
+};
+
+export function pileOf(
+  view: FapFapView,
+  displayed: Trick | null,
+  playerId: string
+): Pile {
+  if (displayed === null)
+    return { cards: [], topIsCurrent: false, waiting: false };
+  const cards = view.tricks
+    .filter((trick) => trick.number <= displayed.number)
+    .sort((a, b) => a.number - b.number)
+    .flatMap((trick) =>
+      trick.plays
+        .filter((play) => play.playerId === playerId)
+        .map((play) => play.card)
+    );
+  const mine = displayed.plays.some((play) => play.playerId === playerId);
+  return {
+    cards,
+    topIsCurrent: mine,
+    waiting: !mine && displayed.winnerId === null,
+  };
+}
+
 export function tricksWonBy(view: FapFapView, playerId: string): number {
   return view.tricks.filter((trick) => trick.winnerId === playerId).length;
 }
