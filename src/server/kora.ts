@@ -4,7 +4,9 @@
 
 import type {
   Board,
+  CommentResponse,
   DayResult,
+  DayStats,
   ErrorCode,
   FinishResponse,
   Lang,
@@ -18,6 +20,7 @@ import type {
 } from '../shared/api';
 import { isLang } from '../shared/api';
 import { dailySeed, PLAYER_ID } from '../shared/daily';
+import { commentText } from '../shared/share';
 import type { FapFapReason } from '../shared/engine/fapfap/src/index';
 import {
   addDays,
@@ -200,8 +203,9 @@ function storedJson(result: DayResult, applied: boolean): string {
 //
 // Elles peuvent donc tourner plusieurs fois, parfois en même temps. Les
 // écritures absolues (zAdd d'un score calculé, hSet d'un pseudo) ne craignent
-// rien. Les trois écritures qui ajoutent (fiche du joueur, points de la
-// semaine, cartes par pli) passent chacune par un marqueur posé avec hSetNX :
+// rien. Les quatre écritures qui ajoutent (fiche du joueur, points de la
+// semaine, cartes par pli, compteur du jour) passent chacune par un marqueur
+// posé avec hSetNX :
 // seul le premier qui le pose les fait. Si le serveur tombe juste après le
 // marqueur, cette étape est perdue, mais rien n'est jamais compté deux fois.
 
@@ -209,7 +213,7 @@ async function once(
   store: KoraStore,
   dayKey: DayKey,
   userId: string,
-  step: 'user' | 'week' | 'tricks'
+  step: 'user' | 'week' | 'tricks' | 'day'
 ): Promise<boolean> {
   return (
     (await store.hSetNX(keys.applied(dayKey), `${userId}:${step}`, '1')) === 1
@@ -260,6 +264,15 @@ async function applyResult(
         )
       )
     );
+  }
+
+  if (await once(store, dayKey, player.userId, 'day')) {
+    await Promise.all([
+      store.hIncrBy(keys.dayStats(dayKey), 'players', 1),
+      result.won
+        ? store.hIncrBy(keys.dayStats(dayKey), 'wins', 1)
+        : Promise.resolve(0),
+    ]);
   }
 
   // Les écritures absolues, rejouables à volonté.
@@ -349,6 +362,25 @@ async function sameAsYou(
   );
 }
 
+// ---------- Les chiffres du jour ----------
+
+export function dayStatsOf(raw: Readonly<Record<string, string>>): DayStats {
+  const players = count(raw.players);
+  const wins = Math.min(count(raw.wins), players);
+  return {
+    players,
+    wins,
+    wonPercent: players === 0 ? 0 : Math.round((100 * wins) / players),
+  };
+}
+
+export async function readDayStats(
+  store: KoraStore,
+  dayKey: DayKey
+): Promise<DayStats> {
+  return dayStatsOf(await store.hGetAll(keys.dayStats(dayKey)));
+}
+
 // ---------- GET /api/today ----------
 
 export async function getToday(
@@ -373,15 +405,17 @@ export async function getToday(
       result: null,
       sameAsYou: null,
       stats: { streak: 0, bestStreak: 0, wins: 0, played: 0 },
+      day: await readDayStats(store, dayKey),
     };
   }
   const [result] = await Promise.all([
     readResult(store, player, dayKey),
     store.hSet(keys.names(), { [player.userId]: player.username }),
   ]);
-  const [user, shares] = await Promise.all([
+  const [user, shares, day] = await Promise.all([
     readUser(store, player.userId),
     result === null ? Promise.resolve(null) : sameAsYou(store, result),
+    readDayStats(store, dayKey),
   ]);
   return {
     ...base,
@@ -391,6 +425,7 @@ export async function getToday(
     result,
     sameAsYou: shares,
     stats: statsOf(user, dayKey),
+    day,
   };
 }
 
@@ -409,9 +444,10 @@ export async function finishDay(
     result: DayResult,
     alreadyRecorded: boolean
   ): Promise<FinishResponse> => {
-    const [user, shares] = await Promise.all([
+    const [user, shares, day] = await Promise.all([
       readUser(store, player.userId),
       sameAsYou(store, result),
+      readDayStats(store, result.dayKey),
     ]);
     return {
       status: 'ok',
@@ -419,6 +455,7 @@ export async function finishDay(
       result,
       sameAsYou: shares,
       stats: statsOf(user, utcDayKey(now)),
+      day,
     };
   };
 
@@ -485,12 +522,21 @@ async function readBoard(
     ...top.map((entry) => entry.member),
     ...(userId === null ? [] : [userId]),
   ];
-  const names = ids.length === 0 ? [] : await store.hMGet(keys.names(), ids);
+  const [names, wins] =
+    ids.length === 0
+      ? [[], []]
+      : await Promise.all([
+          store.hMGet(keys.names(), ids),
+          // Le total de victoires de chacun, pour son flair.
+          Promise.all(ids.map((id) => store.hGet(keys.user(id), 'wins'))),
+        ]);
   const nameOf = (i: number) => names[i] ?? 'unknown';
+  const winsOf = (i: number) => count(wins[i]);
   const entries: LeaderboardEntry[] = top.map((entry, i) => ({
     rank: i + 1,
     username: nameOf(i),
     score: valueOfScore(entry.score),
+    wins: winsOf(i),
   }));
   const me: LeaderboardEntry | null =
     myRank === undefined || myScore === undefined
@@ -499,6 +545,7 @@ async function readBoard(
           rank: myRank + 1,
           username: nameOf(top.length),
           score: valueOfScore(myScore),
+          wins: winsOf(top.length),
         };
   return { top: entries, me, total };
 }
@@ -570,6 +617,50 @@ export async function getLeaderboard(
     streaks,
     myWeek: days,
   };
+}
+
+// ---------- POST /api/comment ----------
+
+// Publie le partage du joueur en commentaire, une seule fois par jour. Le
+// texte vient du résultat enregistré, jamais du client : on ne peut rien y
+// glisser. publish reçoit le texte et le publie sur Reddit ; s'il échoue, le
+// joueur peut réessayer.
+export async function shareComment(
+  store: KoraStore,
+  player: Player,
+  request: { readonly dayKey: string; readonly lang: Lang },
+  now: Date,
+  publish: (text: string) => Promise<void>
+): Promise<CommentResponse> {
+  const dayKey = acceptDay(request.dayKey, now);
+  const result = await readResult(store, player, dayKey);
+  if (result === null) {
+    throw new KoraError(
+      'not_played',
+      'Play the deal of the day before sharing your result.'
+    );
+  }
+  const claimed = await store.hSetNX(keys.comments(dayKey), player.userId, '1');
+  if (claimed === 0) return { status: 'ok', alreadyPosted: true };
+
+  const user = await readUser(store, player.userId);
+  const text = commentText(request.lang, {
+    dayKey,
+    tier: difficultyFor(dayKey).tier,
+    result,
+    streak: statsOf(user, dayKey).streak,
+  });
+  try {
+    await publish(text);
+  } catch (error) {
+    await store.hDel(keys.comments(dayKey), [player.userId]);
+    console.error('Kora comment error:', error);
+    throw new KoraError(
+      'comment_failed',
+      'Reddit could not post the comment. Please try again.'
+    );
+  }
+  return { status: 'ok', alreadyPosted: false };
 }
 
 // ---------- POST /api/lang ----------

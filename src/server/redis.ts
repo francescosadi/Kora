@@ -7,6 +7,9 @@
 // Clés :
 //   kora:day:<jour>:results      hash  joueur -> résultat validé (JSON, avec « applied »)
 //   kora:day:<jour>:applied      hash  « joueur:étape » -> 1, chaque compteur incrémenté une fois
+//   kora:day:<jour>:stats        hash  players, wins : joueurs et victoires du jour
+//   kora:day:<jour>:comments     hash  joueur -> 1 une fois son partage publié
+//   kora:posts                   hash  jour -> id du post du jour (ou « pending »)
 //   kora:day:<jour>:board        zset  classement du jour
 //   kora:day:<jour>:trick:<n>    hash  carte -> nombre de joueurs l'ayant jouée au pli n
 //   kora:week:<lundi>:points     hash  joueur -> points de la semaine
@@ -25,6 +28,7 @@ export type KoraStore = {
   hSet(key: string, fieldValues: { [field: string]: string }): Promise<number>;
   // Écrit le champ seulement s'il n'existe pas : 1 si écrit, 0 sinon. Atomique.
   hSetNX(key: string, field: string, value: string): Promise<number>;
+  hDel(key: string, fields: string[]): Promise<number>;
   hGetAll(key: string): Promise<Record<string, string>>;
   hMGet(key: string, fields: string[]): Promise<(string | null)[]>;
   hIncrBy(key: string, field: string, value: number): Promise<number>;
@@ -43,6 +47,9 @@ export type KoraStore = {
 export const keys = {
   results: (day: DayKey) => `kora:day:${day}:results`,
   applied: (day: DayKey) => `kora:day:${day}:applied`,
+  dayStats: (day: DayKey) => `kora:day:${day}:stats`,
+  comments: (day: DayKey) => `kora:day:${day}:comments`,
+  posts: () => 'kora:posts',
   dayBoard: (day: DayKey) => `kora:day:${day}:board`,
   trickPlays: (day: DayKey, trick: number) => `kora:day:${day}:trick:${trick}`,
   weekPoints: (week: DayKey) => `kora:week:${week}:points`,

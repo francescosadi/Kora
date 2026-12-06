@@ -43,6 +43,14 @@ export type TrickShare = {
   readonly players: number;
 };
 
+// Les chiffres du jour, pour tous : combien ont joué, combien ont gagné.
+export type DayStats = {
+  readonly players: number;
+  readonly wins: number;
+  // Part des joueurs du jour qui ont gagné, arrondie à l'unité.
+  readonly wonPercent: number;
+};
+
 export type PlayerStats = {
   // Jours joués d'affilée, jusqu'à aujourd'hui ou hier.
   readonly streak: number;
@@ -67,6 +75,7 @@ export type TodayResponse = {
   // la partie du jour n'est pas jouée.
   readonly sameAsYou: readonly TrickShare[] | null;
   readonly stats: PlayerStats;
+  readonly day: DayStats;
 };
 
 // POST /api/finish
@@ -84,6 +93,20 @@ export type FinishResponse = {
   readonly result: DayResult;
   readonly sameAsYou: readonly TrickShare[];
   readonly stats: PlayerStats;
+  readonly day: DayStats;
+};
+
+// POST /api/comment : publie le texte de partage au nom du joueur, sur le
+// post du jour. Le serveur fabrique le texte à partir du résultat enregistré.
+export type CommentRequest = {
+  readonly dayKey: DayKey;
+  readonly lang: Lang;
+};
+
+export type CommentResponse = {
+  readonly status: 'ok';
+  // true quand le commentaire du jour avait déjà été publié.
+  readonly alreadyPosted: boolean;
 };
 
 // GET /api/leaderboard
@@ -92,6 +115,8 @@ export type LeaderboardEntry = {
   readonly username: string;
   // Points du jour ou de la semaine, ou meilleure série.
   readonly score: number;
+  // Total des victoires, qui donne le flair (shared/flair.ts).
+  readonly wins: number;
 };
 
 export type Board = {
@@ -141,6 +166,10 @@ export type ErrorCode =
   | 'incomplete_moves'
   // La liste continue après la fin de la partie.
   | 'extra_moves'
+  // Partage demandé sans partie enregistrée ce jour-là.
+  | 'not_played'
+  // Reddit a refusé ou n'a pas pu publier le commentaire.
+  | 'comment_failed'
   | 'server_error';
 
 export type ErrorResponse = {

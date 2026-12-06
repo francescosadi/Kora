@@ -8,7 +8,7 @@
     "build": "vite build",
     "cards": "node tools/generate-cards.ts",
     "deploy": "npm run test:types && npm run lint && devvit upload",
-    "dev": "devvit playtest r/kora_daily_dev",
+    "dev": "devvit playtest r/kora_daily_dev2",
     "launch": "npm run deploy && devvit publish",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "login": "devvit login",

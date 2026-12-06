@@ -16,11 +16,14 @@ import {
   getLeaderboard,
   getToday,
   KoraError,
+  dayStatsOf,
   saveLang,
+  shareComment,
   sharePercent,
   trickPlays,
   weekDays,
 } from './kora';
+import { commentText } from '../shared/share';
 import { keys, rankScore, valueOfScore } from './redis';
 import { pointsFor, replayDay } from './replay';
 import { createMemoryStore, type MemoryStore } from './testing/memoryStore';
@@ -186,6 +189,7 @@ describe('POST /api/finish', () => {
       rank: 1,
       username: 'alice',
       score: response.result.points,
+      wins: response.result.won ? 1 : 0,
     });
   });
 
@@ -712,6 +716,8 @@ describe('la semaine du joueur', () => {
       'upcoming',
     ]);
     // Sans compte : aucune partie, seulement le calendrier.
+    // (Les classements donnent aussi le total de victoires, pour le flair.)
+    expect(board.week.me?.wins).toBe(played.result.won ? 1 : 0);
     const visitor = await getLeaderboard(store, null, at('2026-12-02'));
     expect(visitor.myWeek.map((d) => d.status)).toEqual([
       'missed',
@@ -722,5 +728,164 @@ describe('la semaine du joueur', () => {
       'upcoming',
       'upcoming',
     ]);
+  });
+});
+
+describe('le compteur de victoires du jour', () => {
+  it('calcule la part des gagnants, sans jamais dépasser 100 %', () => {
+    expect(dayStatsOf({})).toEqual({ players: 0, wins: 0, wonPercent: 0 });
+    expect(dayStatsOf({ players: '3', wins: '1' })).toEqual({
+      players: 3,
+      wins: 1,
+      wonPercent: 33,
+    });
+    expect(dayStatsOf({ players: '2', wins: '5' }).wonPercent).toBe(100);
+  });
+
+  it('compte chaque joueur une fois, et ses victoires, pour tous les visiteurs', async () => {
+    const store = createMemoryStore();
+    const first = await playDay(MONDAY, (legal) => legal[0] ?? '');
+    const last = await playDay(
+      MONDAY,
+      (legal) => legal[legal.length - 1] ?? ''
+    );
+    const a = await finishDay(
+      store,
+      alice,
+      { dayKey: MONDAY, moves: first.moves },
+      SECRET,
+      at(MONDAY)
+    );
+    const b = await finishDay(
+      store,
+      bob,
+      { dayKey: MONDAY, moves: last.moves },
+      SECRET,
+      at(MONDAY)
+    );
+    // Une deuxième soumission ne compte pas.
+    await finishDay(
+      store,
+      alice,
+      { dayKey: MONDAY, moves: first.moves },
+      SECRET,
+      at(MONDAY)
+    );
+    const wins = [a, b].filter((r) => r.result.won).length;
+    const expected = {
+      players: 2,
+      wins,
+      wonPercent: Math.round((100 * wins) / 2),
+    };
+    expect(b.day).toEqual(expected);
+    const visitor = await getToday(store, null, SECRET, at(MONDAY));
+    expect(visitor.day).toEqual(expected);
+  });
+
+  it('est rattrapé une seule fois après une panne', async () => {
+    const memory = createMemoryStore();
+    const store = crashOnce(memory, (key) => key === keys.applied(MONDAY));
+    const { moves } = await playDay(MONDAY);
+    await finishDay(
+      store,
+      alice,
+      { dayKey: MONDAY, moves },
+      SECRET,
+      at(MONDAY)
+    ).catch(() => null);
+    await Promise.all([
+      getToday(store, alice, SECRET, at(MONDAY)),
+      getToday(store, alice, SECRET, at(MONDAY)),
+    ]);
+    const today = await getToday(store, alice, SECRET, at(MONDAY));
+    expect(today.day.players).toBe(1);
+  });
+});
+
+describe('le commentaire de partage', () => {
+  it('publie le texte fabriqué par le serveur, une seule fois par jour', async () => {
+    const store = createMemoryStore();
+    const { moves } = await playDay(MONDAY);
+    const played = await finishDay(
+      store,
+      alice,
+      { dayKey: MONDAY, moves },
+      SECRET,
+      at(MONDAY)
+    );
+    const posted: string[] = [];
+    const publish = async (text: string) => {
+      posted.push(text);
+    };
+
+    const first = await shareComment(
+      store,
+      alice,
+      { dayKey: MONDAY, lang: 'fr' },
+      at(MONDAY, '13:00:00'),
+      publish
+    );
+    const second = await shareComment(
+      store,
+      alice,
+      { dayKey: MONDAY, lang: 'en' },
+      at(MONDAY, '13:01:00'),
+      publish
+    );
+    expect(first.alreadyPosted).toBe(false);
+    expect(second.alreadyPosted).toBe(true);
+    expect(posted).toEqual([
+      commentText('fr', {
+        dayKey: MONDAY,
+        tier: 1,
+        result: played.result,
+        streak: 1,
+      }),
+    ]);
+    for (const cardId of moves) expect(posted[0]).not.toContain(cardId);
+  });
+
+  it('refuse sans partie enregistrée, et laisse réessayer si Reddit échoue', async () => {
+    const store = createMemoryStore();
+    const publish = async () => undefined;
+    await expectKoraError(
+      shareComment(
+        store,
+        alice,
+        { dayKey: MONDAY, lang: 'en' },
+        at(MONDAY),
+        publish
+      ),
+      'not_played'
+    );
+
+    const { moves } = await playDay(MONDAY);
+    await finishDay(
+      store,
+      alice,
+      { dayKey: MONDAY, moves },
+      SECRET,
+      at(MONDAY)
+    );
+    await expectKoraError(
+      shareComment(
+        store,
+        alice,
+        { dayKey: MONDAY, lang: 'en' },
+        at(MONDAY),
+        async () => {
+          throw new Error('Reddit indisponible');
+        }
+      ),
+      'comment_failed'
+    );
+    const retry = await shareComment(
+      store,
+      alice,
+      { dayKey: MONDAY, lang: 'en' },
+      at(MONDAY),
+      publish
+    );
+    expect(retry.alreadyPosted).toBe(false);
   });
 });

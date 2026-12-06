@@ -5,14 +5,15 @@ import { createPost } from '../core/post';
 
 export const menu = new Hono();
 
-// Menu des modérateurs : « Post today's Kora deal ».
+// Menu des modérateurs : « Post today's Kora deal ». Il publie à chaque
+// appel, pour les essais ; le post quotidien vient de la tâche planifiée.
 menu.post('/post-create', async (c) => {
   try {
-    const post = await createPost();
+    const postId = await createPost();
 
     return c.json<UiResponse>(
       {
-        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
+        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${postId}`,
       },
       200
     );

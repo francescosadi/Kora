@@ -57,6 +57,12 @@ export function createMemoryStore(): MemoryStore {
       h.set(field, value);
       return 1;
     },
+    hDel: async (key, fields) => {
+      const h = hashes.get(key);
+      let removed = 0;
+      for (const field of fields) if (h?.delete(field) === true) removed++;
+      return removed;
+    },
     hGetAll: async (key) => Object.fromEntries(hashes.get(key) ?? []),
     hMGet: async (key, fields) =>
       fields.map((field) => hashes.get(key)?.get(field) ?? null),

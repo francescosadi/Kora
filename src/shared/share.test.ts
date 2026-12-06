@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { DayResult } from '../../shared/api';
-import { createFapFapDeck } from '../../shared/engine/fapfap/src/index';
-import { translate } from '../i18n/core';
-import { formatCountdown, nextDealAt } from './nextDeal';
-import { shareText, trickMarks } from './share';
+import type { DayResult } from './api';
+import { createFapFapDeck } from './engine/fapfap/src/index';
+import {
+  commentText,
+  dailyPostTitle,
+  shareText,
+  tierName,
+  trickMarks,
+} from './share';
 
 const DECK = createFapFapDeck();
 
@@ -72,18 +76,24 @@ describe('le texte de partage', () => {
       'reboxe',
       'cancelled',
     ] as const;
+    const suitNames = [
+      'spades',
+      'hearts',
+      'diamonds',
+      'clubs',
+      'koubi',
+      'zing',
+      'pique',
+      'trèfle',
+    ];
     for (const lang of ['en', 'fr'] as const) {
-      const suits = ['spades', 'hearts', 'diamonds', 'clubs'] as const;
-      const suitNames = suits.map((suit) =>
-        translate(lang, `cards.suits.${suit}`).toLowerCase()
-      );
       for (const reason of reasons) {
         for (const won of [true, false]) {
           for (let start = 0; start + 5 <= DECK.length; start += 5) {
             const moves = DECK.slice(start, start + 5).map((card) => card.id);
-            const text = shareText(lang, {
+            const input = {
               dayKey: '2026-12-03',
-              tier: 4,
+              tier: 4 as const,
               streak: 12,
               result: result({
                 won,
@@ -91,18 +101,22 @@ describe('le texte de partage', () => {
                 winnerId: won ? 'player' : 'ebo',
                 moves,
               }),
-            });
-            for (const card of DECK) expect(text).not.toContain(card.id);
-            for (const suit of suits) expect(text).not.toContain(suit);
-            for (const name of suitNames)
-              expect(text.toLowerCase()).not.toContain(name);
-            // Aucun chiffre de carte : seuls la date et la série en ont.
-            const digits = text
-              .replace('3', '')
-              .replace('12', '')
-              .match(/\d+/g);
-            expect(digits).toBeNull();
-            expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
+            };
+            for (const text of [
+              shareText(lang, input),
+              commentText(lang, input),
+            ]) {
+              for (const card of DECK) expect(text).not.toContain(card.id);
+              for (const name of suitNames)
+                expect(text.toLowerCase()).not.toContain(name);
+              // Aucun chiffre de carte : seuls la date et la série en ont.
+              const digits = text
+                .replace('3', '')
+                .replace('12', '')
+                .match(/\d+/g);
+              expect(digits).toBeNull();
+              expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
+            }
           }
         }
       }
@@ -110,13 +124,27 @@ describe('le texte de partage', () => {
   });
 });
 
-describe('la prochaine donne', () => {
-  it('arrive à minuit UTC, avec un compte à rebours', () => {
-    const now = Date.parse('2026-12-01T20:47:55Z');
-    expect(new Date(nextDealAt(now)).toISOString()).toBe(
-      '2026-12-02T00:00:00.000Z'
+describe('le commentaire publié', () => {
+  it('reprend le partage, une ligne vide entre chaque ligne pour Reddit', () => {
+    const input = {
+      dayKey: '2026-12-01',
+      tier: 2 as const,
+      streak: 5,
+      result: result({}),
+    };
+    expect(commentText('en', input)).toBe(
+      'Kora · Tue 1 Dec · easy · Won on the last trick · 5-day streak\n\nW L W W W\n\nCan you beat Ebo and Nana?'
     );
-    expect(formatCountdown(nextDealAt(now) - now)).toBe('03:12:05');
-    expect(formatCountdown(-5)).toBe('00:00:00');
+    expect(commentText('fr', input).split('\n\n')).toEqual(
+      shareText('fr', input).split('\n')
+    );
+  });
+});
+
+describe('le titre du post du jour', () => {
+  it('donne la date et le niveau, en anglais', () => {
+    expect(dailyPostTitle('2026-12-01', 2)).toBe('Kora · Tue 1 Dec · easy');
+    expect(dailyPostTitle('2026-11-30', 1)).toBe('Kora · Mon 30 Nov · gentle');
+    expect(tierName('fr', 7)).toBe('redoutable');
   });
 });

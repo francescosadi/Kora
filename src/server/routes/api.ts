@@ -12,6 +12,7 @@ import {
   getToday,
   KoraError,
   saveLang,
+  shareComment,
   type Player,
 } from '../kora';
 import type { KoraStore } from '../redis';
@@ -30,6 +31,8 @@ const STATUS: Readonly<Record<ErrorCode, ContentfulStatusCode>> = {
   illegal_move: 422,
   incomplete_moves: 422,
   extra_moves: 422,
+  not_played: 409,
+  comment_failed: 502,
   server_error: 500,
 };
 
@@ -111,6 +114,44 @@ api.post('/finish', async (c) => {
       { dayKey: body.dayKey, moves },
       await seedSecret(),
       new Date()
+    );
+    return c.json(response);
+  } catch (error) {
+    return handleError(c, error);
+  }
+});
+
+// Le partage en commentaire, publié au nom du joueur (runAs: 'USER') sur le
+// post où il joue. Le client a déjà demandé son accord avec canRunAsUser.
+api.post('/comment', async (c) => {
+  try {
+    const player = await currentPlayer();
+    if (player === null) return fail(c, 'not_logged_in', NOT_LOGGED_IN);
+    const postId = context.postId;
+    const body: unknown = await c.req.json().catch(() => null);
+    if (
+      postId === undefined ||
+      typeof body !== 'object' ||
+      body === null ||
+      !('dayKey' in body) ||
+      typeof body.dayKey !== 'string' ||
+      !('lang' in body) ||
+      !isLang(body.lang)
+    ) {
+      return fail(
+        c,
+        'bad_request',
+        'Expected { dayKey: "YYYY-MM-DD", lang: "en" | "fr" } from a Kora post.'
+      );
+    }
+    const response = await shareComment(
+      store,
+      player,
+      { dayKey: body.dayKey, lang: body.lang },
+      new Date(),
+      async (text) => {
+        await reddit.submitComment({ id: postId, text, runAs: 'USER' });
+      }
     );
     return c.json(response);
   } catch (error) {
