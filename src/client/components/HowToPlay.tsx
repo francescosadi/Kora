@@ -140,7 +140,9 @@ export function HowToPlay({ onClose }: { readonly onClose: () => void }) {
           <X size={18} strokeWidth={2.75} aria-hidden="true" />
         </button>
       </div>
-      <div className="flex grow flex-col gap-2.5 overflow-y-auto px-4 pt-2 pb-3">
+      {/* min-h-0 : sans lui, la liste ne rétrécit pas et passe sous le
+          bouton au lieu de défiler. */}
+      <div className="flex min-h-0 grow flex-col gap-2.5 overflow-y-auto px-4 pt-2 pb-5">
         <p className="text-[13px] font-bold text-soft">{t('howTo.intro')}</p>
         <ol className="flex flex-col gap-2.5">
           {POINTS.map((point, i) => (
@@ -168,7 +170,7 @@ export function HowToPlay({ onClose }: { readonly onClose: () => void }) {
           ))}
         </ol>
       </div>
-      <div className="shrink-0 px-4 pb-4">
+      <div className="shrink-0 border-t border-felt-rim px-4 pt-3 pb-4">
         <button
           type="button"
           onClick={onClose}
