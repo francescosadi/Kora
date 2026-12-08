@@ -99,3 +99,11 @@ export function tricksWonBy(view: FapFapView, playerId: string): number {
 export function tricksPlayed(view: FapFapView): number {
   return view.tricks.filter((trick) => trick.winnerId !== null).length;
 }
+
+// Le facteur qui fait tenir la table dans la hauteur disponible : 1 quand
+// elle tient, moins de 1 quand elle dépasse. Une mesure absente ou nulle
+// laisse la table à sa taille.
+export function fitScale(available: number, needed: number): number {
+  if (!(available > 0) || !(needed > 0)) return 1;
+  return Math.min(1, available / needed);
+}

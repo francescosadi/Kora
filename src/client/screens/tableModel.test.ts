@@ -6,7 +6,7 @@ import {
   PLAYER_ID,
 } from '../../shared/daily';
 import { createDailyGame } from '../game/dailyGame';
-import { displayedTrick, pileOf } from './tableModel';
+import { displayedTrick, fitScale, pileOf } from './tableModel';
 
 const SEATS = [PLAYER_ID, EBO_ID, NANA_ID];
 const instant = () => Promise.resolve();
@@ -70,5 +70,23 @@ describe('les piles de cartes jouées', () => {
       topIsCurrent: false,
       waiting: false,
     });
+  });
+});
+
+describe('fitScale', () => {
+  it('laisse la table à sa taille quand elle tient', () => {
+    expect(fitScale(844, 806)).toBe(1);
+    expect(fitScale(806, 806)).toBe(1);
+  });
+
+  it('réduit la table juste assez pour qu’elle tienne', () => {
+    expect(fitScale(680, 800)).toBeCloseTo(0.85);
+    expect(806 * fitScale(650, 806)).toBeCloseTo(650);
+  });
+
+  it('ne réduit rien sans mesure', () => {
+    expect(fitScale(0, 806)).toBe(1);
+    expect(fitScale(700, 0)).toBe(1);
+    expect(fitScale(Number.NaN, 806)).toBe(1);
   });
 });

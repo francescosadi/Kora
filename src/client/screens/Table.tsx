@@ -4,7 +4,14 @@
 // Résultat prend la place de la table.
 
 import { LoaderCircle } from 'lucide-react';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react';
 import { EBO_ID, NANA_ID, PLAYER_ID, type DailyDeal } from '../../shared/daily';
 import type {
   FapFapCard,
@@ -23,6 +30,7 @@ import { Result } from './Result';
 import {
   controllingPlay,
   displayedTrick,
+  fitScale,
   pileOf,
   sortHand,
   tricksWonBy,
@@ -396,6 +404,39 @@ function Hand({
   );
 }
 
+// La table est dessinée pour 390 x 844. Dans l'application Reddit, les barres
+// laissent moins de hauteur au plein écran : la table entière est alors
+// réduite d'un même facteur pour tenir sans défiler. La hauteur minimale
+// rend à la main la place libre quand la table tient.
+function useFitToHeight(active: boolean): {
+  readonly outer: RefObject<HTMLDivElement | null>;
+  readonly inner: RefObject<HTMLDivElement | null>;
+} {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = outer.current;
+    const content = inner.current;
+    if (!active || box === null || content === null) return;
+    const measure = () => {
+      const available = box.clientHeight;
+      // Sans hauteur minimale, la colonne prend sa hauteur naturelle.
+      content.style.minHeight = '0px';
+      const needed = content.offsetHeight;
+      const scale = fitScale(available, needed);
+      content.style.minHeight = `${available / scale}px`;
+      content.style.transform = scale < 1 ? `scale(${scale})` : '';
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    for (const child of Array.from(content.children)) observer.observe(child);
+    return () => observer.disconnect();
+  }, [active]);
+  return { outer, inner };
+}
+
 export function Table({
   deal,
   game,
@@ -438,6 +479,8 @@ export function Table({
   }, [finished, submitter]);
 
   const result = view.result;
+  const showResult = finished && result !== null;
+  const { outer, inner } = useFitToHeight(!showResult);
 
   const onTap = (card: FapFapCard) => {
     if (legalCardIds.length === 0) return;
@@ -458,7 +501,7 @@ export function Table({
     }
   };
 
-  if (finished && result !== null) {
+  if (showResult) {
     return (
       <Result
         deal={deal}
@@ -478,33 +521,40 @@ export function Table({
   }
 
   return (
-    <div className="relative mx-auto flex h-full max-w-[480px] flex-col bg-night">
-      <Header
-        dayKey={deal.dayKey}
-        tier={deal.difficulty.tier}
-        trickNumber={Math.min(trick?.number ?? 1, 5)}
-        onHowTo={howTo.show}
-      />
-      <Felt view={view} trick={trick} thinking={thinking} />
-      <Status
-        view={view}
-        legalCardIds={legalCardIds}
-        thinking={thinking}
-        nudge={nudge}
-      />
-      <Hand
-        view={view}
-        legalCardIds={legalCardIds}
-        picked={picked}
-        onTap={onTap}
-      />
-      <div className="px-4 pt-1 pb-3 text-center text-[12px] font-bold text-muted">
-        {view.phase === 'finished'
-          ? ''
-          : picked === null
-            ? t('table.tapHint')
-            : t('table.tapAgain')}
+    <div
+      ref={outer}
+      className="relative mx-auto h-full max-w-[480px] overflow-hidden bg-night"
+    >
+      <div ref={inner} className="flex origin-top flex-col bg-night">
+        <Header
+          dayKey={deal.dayKey}
+          tier={deal.difficulty.tier}
+          trickNumber={Math.min(trick?.number ?? 1, 5)}
+          onHowTo={howTo.show}
+        />
+        <Felt view={view} trick={trick} thinking={thinking} />
+        <Status
+          view={view}
+          legalCardIds={legalCardIds}
+          thinking={thinking}
+          nudge={nudge}
+        />
+        <Hand
+          view={view}
+          legalCardIds={legalCardIds}
+          picked={picked}
+          onTap={onTap}
+        />
+        <div className="px-4 pt-1 pb-3 text-center text-[12px] font-bold text-muted">
+          {view.phase === 'finished'
+            ? ''
+            : picked === null
+              ? t('table.tapHint')
+              : t('table.tapAgain')}
+        </div>
       </div>
+      {/* Hors de la table réduite : les règles gardent leur taille et
+          défilent dans tout l'écran. */}
       {howTo.open && <HowToPlay onClose={howTo.close} />}
     </div>
   );
